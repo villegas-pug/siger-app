@@ -1,6 +1,7 @@
 // Shell autenticado: sidebar por secciones y permisos, topbar con búsqueda global, periodo, alertas y menú de usuario.
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PRIMARY_OUTLET, RouterLink, RouterOutlet, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,7 +18,7 @@ import { SimulationDialogComponent } from './simulation-dialog.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, MatIconModule, MatButtonModule, MatMenuModule, MatSidenavModule, MatTooltipModule, TopbarToolsComponent],
+  imports: [CdkScrollable, RouterOutlet, RouterLink, MatIconModule, MatButtonModule, MatMenuModule, MatSidenavModule, MatTooltipModule, TopbarToolsComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
