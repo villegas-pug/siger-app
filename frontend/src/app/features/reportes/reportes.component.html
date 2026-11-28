@@ -1,0 +1,176 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>{{ titles[tab()] }}</h1>
+      <p class="lead">Indicadores de riesgo, volúmenes de perfilamiento y gráficos del periodo seleccionado en la barra superior.</p>
+    </div>
+  </header>
+
+  <section class="panel period" aria-label="Periodo del reporte">
+    <span class="pill info">Periodo {{ fmtDate(data()?.period?.from ?? period.from()) }} — {{ fmtDate(data()?.period?.to ?? period.to()) }}</span>
+    <span class="small muted">
+      @if (loading()) { Consultando… } @else if (error()) { <span class="err">{{ error() }}</span> } @else if (data(); as d) { {{ d.period.days }} día(s) · actualizado }
+    </span>
+    <span class="spacer"></span>
+    <button mat-stroked-button type="button" (click)="quick(1)">Hoy</button>
+    <button mat-stroked-button type="button" (click)="quick(7)">Últimos 7 días</button>
+    <button mat-stroked-button type="button" (click)="quick(30)">Últimos 30 días</button>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Tableros">
+    @for (t of tabs(); track t.key) {
+      <button type="button" role="tab" [class.active]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
+    }
+  </nav>
+
+  @if (filters().length) {
+    <div class="chips" aria-label="Filtros aplicados">
+      <span class="small muted">Filtros:</span>
+      @for (f of filters(); track f.dim) {
+        <button type="button" class="chip" (click)="removeFilter(f)" [attr.aria-label]="'Quitar filtro ' + dimLabel[f.dim] + ' ' + f.value">{{ dimLabel[f.dim] }}: {{ f.value }} ✕</button>
+      }
+      <button mat-button type="button" (click)="filters.set([])">Quitar todos</button>
+    </div>
+  }
+  @if (['escritorio', 'estandar', 'secundario'].includes(tab())) {
+    <p class="small muted hint">Haga clic en una barra o sector para filtrar todo el tablero por ese valor.</p>
+  }
+
+  @if (error() && !data()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  } @else if (!data()) {
+    <div class="kpis">@for (i of [1,2,3,4]; track i) { <div class="panel skeleton kpi-sk"></div> }</div>
+  } @else {
+    @switch (tab()) {
+      @case ('escritorio') {
+        @if (esc(); as e) {
+          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi"><span class="code">{{ k.code }}</span><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          @if (escCharts(); as c) {
+            <div class="charts">
+              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
+              <section class="panel"><h2>Tendencia diaria</h2><div echarts class="chart" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
+              <section class="panel"><h2>Ciudad de procedencia</h2><div echarts class="chart" [initOpts]="svg" [options]="c.ciudad" (chartClick)="onChart('ciudad', $event)"></div></section>
+              <section class="panel"><h2>Nacionalidad</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
+              <section class="panel"><h2>Rango de edad</h2><div echarts class="chart" [initOpts]="svg" [options]="c.edad" (chartClick)="onChart('edad', $event)"></div></section>
+              <section class="panel"><h2>Aerolínea / vuelo (top 10)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.aerolinea" (chartClick)="onChart('aerolinea', $event)"></div></section>
+            </div>
+          }
+          <div class="grid grid-2">
+            <section class="panel">
+              <h2>Productividad por analista</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Analista</th><th class="num">Perfilamientos</th><th class="num">Días</th><th class="num">Por día</th></tr></thead>
+                <tbody>@for (p of e.productividad; track p.analista) { <tr><td>{{ p.analista }}</td><td class="num">{{ p.perfilamientos }}</td><td class="num">{{ p.dias }}</td><td class="num">{{ p.porDia }}</td></tr> } @empty { <tr><td colspan="4" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+            <section class="panel">
+              <h2>Nacionalidad × procedencia</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Cruce</th><th class="num">Casos</th></tr></thead>
+                <tbody>@for (x of e.cruce; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+          </div>
+        }
+      }
+      @case ('estandar') {
+        @if (est(); as e) {
+          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi"><span class="code">{{ k.code }}</span><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          @if (estCharts(); as c) {
+            <div class="charts">
+              <section class="panel"><h2>Por tipo de movimiento</h2><div echarts class="chart" [initOpts]="svg" [options]="c.movimiento" (chartClick)="onChart('movimiento', $event)"></div></section>
+              <section class="panel"><h2>Por nivel de riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nivel" (chartClick)="onChart('nivel', $event)"></div></section>
+              <section class="panel"><h2>Derivados vs no</h2><div echarts class="chart" [initOpts]="svg" [options]="c.derivados"></div></section>
+              <section class="panel"><h2>Derivados por sexo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.derivSexo" (chartClick)="onChart('sexo', $event)"></div></section>
+              <section class="panel"><h2>Derivados por nacionalidad</h2><div echarts class="chart" [initOpts]="svg" [options]="c.derivNacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
+              <section class="panel"><h2>Nivel × movimiento</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nivelMovimiento"></div></section>
+              <section class="panel"><h2>Motivos de no derivación (Alto/Extremo)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.motivos"></div></section>
+            </div>
+          }
+          <section class="panel">
+            <h2>Calidad · Alto/Extremo sin derivar</h2>
+            <p class="small muted">Listado para revisión del coordinador.</p>
+            <div class="table-wrap"><table class="data"><thead><tr><th>Documento</th><th>Nombre</th><th>Nivel</th><th>Zona</th><th>Motivo</th></tr></thead>
+              <tbody>@for (r of e.calidad; track $index) { <tr><td>{{ r.documento }}</td><td>{{ r.nombre }}</td><td><span class="pill high">{{ r.conclusion }}</span></td><td>{{ r.zona }}</td><td>{{ r.motivo || '—' }}</td></tr> } @empty { <tr><td colspan="5" class="empty">Sin pendientes.</td></tr> }</tbody></table></div>
+          </section>
+        }
+      }
+      @case ('secundario') {
+        @if (sec(); as s) {
+          <div class="kpis">@for (k of s.kpis; track k.code) { <article class="panel kpi"><span class="code">{{ k.code }}</span><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          @if (secCharts(); as c) {
+            <div class="charts">
+              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
+              <section class="panel"><h2>Casos y tasa por origen</h2><div echarts class="chart" [initOpts]="svg" [options]="c.origen" (chartClick)="onChart('origen', $event)"></div></section>
+              <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
+              <section class="panel"><h2>Nacionalidad (top 6)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
+              <section class="panel"><h2>Acciones adoptadas</h2><div echarts class="chart" [initOpts]="svg" [options]="c.acciones"></div></section>
+              <section class="panel"><h2>Aerolínea</h2><div echarts class="chart" [initOpts]="svg" [options]="c.aerolinea" (chartClick)="onChart('aerolinea', $event)"></div></section>
+              <section class="panel"><h2>Rango de edad (riesgo)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.edad" (chartClick)="onChart('edad', $event)"></div></section>
+              <section class="panel"><h2>Tendencia diaria</h2><div echarts class="chart" [initOpts]="svg" [options]="c.tendencia"></div></section>
+            </div>
+          }
+          <section class="panel">
+            <h2>Procedencia → nacionalidad</h2>
+            <div class="table-wrap"><table class="data"><thead><tr><th>Ruta</th><th class="num">Casos</th></tr></thead>
+              <tbody>@for (x of s.procedencia; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+          </section>
+        }
+      }
+      @case ('riesgo') {
+        @if (rsk(); as r) {
+          <div class="kpis">@for (k of r.kpis; track k.code) { <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="grid grid-2">
+            <section class="panel"><h2>Pasajeros priorizados</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Pasajero</th><th>Documento</th><th>Nacionalidad</th><th>Vuelo</th><th>Riesgo</th><th class="num">Score</th></tr></thead>
+                <tbody>@for (p of r.priorizados; track $index) { <tr><td>{{ p.nombre }} @if (p.sim) { <span class="pill extreme">SIM</span> }</td><td>{{ p.documento }}</td><td>{{ p.nacionalidad }}</td><td>{{ p.vuelo }}</td><td><span class="pill {{ p.nivel === 'EXTREMO' ? 'extreme' : p.nivel === 'ALTO' ? 'high' : p.nivel === 'MEDIO' ? 'medium' : 'low' }}">{{ p.nivel }}</span></td><td class="num">{{ p.score }}</td></tr> } @empty { <tr><td colspan="6" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+            <section class="panel"><h2>Nacionalidades con riesgo alto</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Nacionalidad</th><th class="num">Pasajeros</th></tr></thead>
+                <tbody>@for (x of r.nacionalidadesAlto; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+            <section class="panel"><h2>Vuelos de riesgo</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Vuelo</th><th>Ruta</th><th>Operación</th><th class="num">Pax</th><th>Riesgo</th></tr></thead>
+                <tbody>@for (v of r.vuelosRiesgo; track $index) { <tr><td>{{ v.codigo }}<br /><span class="small muted">{{ v.aerolinea }}</span></td><td>{{ v.ruta }}</td><td>{{ v.operacion }}</td><td class="num">{{ v.pax }}</td><td><span class="pill high">{{ v.nivel }}</span></td></tr> } @empty { <tr><td colspan="5" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+            <section class="panel"><h2>Casos ATSG / SIM</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Tipo</th><th class="num">Casos</th></tr></thead>
+                <tbody>@for (x of r.casosTipo; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+          </div>
+        }
+      }
+      @case ('volumenes') {
+        @if (vol(); as v) {
+          <div class="kpis">@for (k of v.kpis; track k.code) { <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="grid grid-2">
+            <section class="panel"><h2>Producción diaria</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Fecha</th><th class="num">Escritorio</th><th class="num">Estándar</th><th class="num">Secundario</th><th class="num">Actas emitidas</th></tr></thead>
+                <tbody>@for (d of v.diaria; track d.fecha) { <tr><td>{{ fmtDate(d.fecha) }}</td><td class="num">{{ d.escritorio }}</td><td class="num">{{ d.estandar }}</td><td class="num">{{ d.secundario }}</td><td class="num">{{ d.actas }}</td></tr> }</tbody></table></div>
+            </section>
+            <section class="panel"><h2>Resultado de actas emitidas</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Resultado</th><th class="num">Cantidad</th></tr></thead>
+                <tbody>@for (x of v.resultadoActas; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+              <h2 class="mt">Inspectores / equipos</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Responsable</th><th>Origen</th><th class="num">Cantidad</th></tr></thead>
+                <tbody>@for (x of v.responsables; track $index) { <tr><td>{{ x.responsable }}</td><td>{{ x.origen }}</td><td class="num">{{ x.cantidad }}</td></tr> } @empty { <tr><td colspan="3" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+            </section>
+          </div>
+        }
+      }
+      @case ('graficos') {
+        @if (gra(); as g) {
+          <div class="kpis">@for (k of g.kpis; track k.code) { <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          @if (graCharts(); as c) {
+            <div class="charts">
+              <section class="panel wide"><h2>Tendencia operativa</h2><div echarts class="chart" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel"><h2>Distribución de riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.distribucion"></div></section>
+              <section class="panel"><h2>Volúmenes de perfilamiento</h2><div echarts class="chart" [initOpts]="svg" [options]="c.volumenes"></div></section>
+              <section class="panel"><h2>Resultado de actas</h2><div echarts class="chart" [initOpts]="svg" [options]="c.resultado"></div></section>
+              <section class="panel"><h2>Rangos de score</h2><div echarts class="chart" [initOpts]="svg" [options]="c.rangos"></div></section>
+              <section class="panel"><h2>Top nacionalidades</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nacionalidades"></div></section>
+              <section class="panel"><h2>Casos de riesgo por tipo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.casos"></div></section>
+            </div>
+          }
+        }
+      }
+    }
+  }
+</div>

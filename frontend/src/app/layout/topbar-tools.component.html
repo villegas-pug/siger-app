@@ -1,0 +1,166 @@
+<div class="tools">
+  <!-- Periodo operativo -->
+  <div class="tool">
+    <button mat-stroked-button type="button" class="period-btn" (click)="openPeriod()" [attr.aria-label]="'Periodo operativo: ' + periodLabel()" [attr.aria-expanded]="periodOpen()" aria-haspopup="dialog">
+      <span class="material-symbols-outlined">calendar_month</span>
+      <span class="period-txt"><span class="small">Periodo</span> {{ periodLabel() }}</span>
+    </button>
+    @if (periodOpen()) {
+      <div class="popover period-pop" role="dialog" aria-label="Periodo operativo">
+        <h3>Periodo operativo</h3>
+        <p class="muted small">Defina el rango usado por filtros y vistas. Se guarda para esta sesión.</p>
+        <form [formGroup]="periodForm" (ngSubmit)="applyPeriod()" class="period-form">
+          <label>Desde <input type="date" formControlName="from" /></label>
+          <label>Hasta <input type="date" formControlName="to" /></label>
+          <div class="row">
+            <button mat-stroked-button type="button" (click)="quickPeriod()">Hoy + mañana</button>
+            <span class="spacer"></span>
+            <button mat-flat-button color="primary" type="submit">Aplicar</button>
+          </div>
+        </form>
+      </div>
+    }
+  </div>
+
+  <!-- Filtros rápidos -->
+  <div class="tool">
+    <button mat-stroked-button type="button" class="filter-btn" (click)="toggleFilters()" aria-label="Filtros rápidos" [attr.aria-expanded]="filtersOpen()" aria-haspopup="dialog">
+      <span class="material-symbols-outlined">filter_alt</span>
+      <span class="filter-label">Filtros</span>
+    </button>
+    @if (filtersOpen()) {
+      <div class="popover filter-pop" role="dialog" aria-label="Filtros rápidos panel">
+        <h3>Filtros rápidos</h3>
+        <p class="muted small">Accesos operativos sobre el periodo seleccionado.</p>
+        <div class="quick" role="group" aria-label="Accesos rápidos">
+          @if (session.can('pasajeros')) { <a mat-stroked-button routerLink="/vuelos/pasajeros" [queryParams]="{ risk: 'ALTO' }" (click)="filtersOpen.set(false)">Pasajeros riesgo alto</a> }
+          @if (session.can('casos_riesgo')) { <a mat-stroked-button routerLink="/riesgo" [queryParams]="{ tab: 'rutas' }" (click)="filtersOpen.set(false)">Casos de riesgo</a> }
+          @if (session.can('vuelos')) { <a mat-stroked-button routerLink="/vuelos" (click)="filtersOpen.set(false)">Vuelos del periodo</a> }
+        </div>
+        <div class="row end"><button mat-flat-button color="primary" type="button" (click)="applyCurrentPeriod()">Aplicar periodo</button></div>
+      </div>
+    }
+  </div>
+
+  <!-- Búsqueda global -->
+  <button mat-icon-button type="button" class="search-toggle" aria-label="Abrir búsqueda global" (click)="openMobileSearch()">
+    <span class="material-symbols-outlined">search</span>
+  </button>
+  <div class="tool search" [class.full]="mobileSearch()">
+    @if (mobileSearch()) {
+      <button mat-icon-button type="button" class="search-close" aria-label="Cerrar búsqueda" (click)="closeMobileSearch()">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </button>
+    }
+    <span class="material-symbols-outlined search-ico" aria-hidden="true">search</span>
+    <input
+      #searchInput
+      class="search-input"
+      type="search"
+      placeholder="Buscar nombre, documento, vuelo, PNR o ruta"
+      aria-label="Búsqueda global"
+      autocomplete="off"
+      [value]="query()"
+      (input)="onQuery($any($event.target).value)"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-controls="search-results"
+      [attr.aria-expanded]="searchOpen()"
+      [attr.aria-activedescendant]="activeHit() >= 0 ? 'hit-' + activeHit() : null"
+      (keydown.enter)="onEnter($event)"
+      (keydown.arrowdown)="moveHit(1, $event)"
+      (keydown.arrowup)="moveHit(-1, $event)"
+      (focus)="query().trim().length >= 2 && (searchOpen.set(true))"
+    />
+    @if (searchOpen()) {
+      <div class="popover search-pop" id="search-results" role="listbox" aria-label="Resultados de búsqueda">
+        @if (searchBusy() && !results()) {
+          <p class="muted small pad">Buscando…</p>
+        } @else if (searchError()) {
+          <p class="pad err small">{{ searchError() }}</p>
+        } @else if (results(); as r) {
+          @if (!r.passengerTotal && !r.flightTotal) {
+            <p class="pad muted small">Sin coincidencias para “{{ r.query }}”. Pulse Enter para buscar en todo el padrón y los vuelos.</p>
+          }
+          @if (r.passengerTotal) {
+            <div class="group-title">Pasajeros · {{ r.passengerTotal }}</div>
+            @for (p of r.passengers; track p.id) {
+              <button type="button" class="hit" [id]="'hit-' + $index" [class.active]="activeHit() === $index" (click)="openPassenger(p.id)">
+                <span class="hit-main"><strong>{{ p.fullName }}</strong><span class="small muted">[{{ p.match }}] {{ p.documentType }} {{ p.documentNumber }} · PNR {{ p.pnr || '—' }} · {{ p.flightCode }} {{ p.route }} · score {{ p.score }}</span></span>
+                <span class="pill {{ riskClass(p.riskLevel) }}">{{ p.riskLevel }}</span>
+              </button>
+            }
+          }
+          @if (r.flightTotal) {
+            <div class="group-title">Vuelos · {{ r.flightTotal }}</div>
+            @for (f of r.flights; track f.id) {
+              <button type="button" class="hit" [id]="'hit-' + (r.passengers.length + $index)" [class.active]="activeHit() === r.passengers.length + $index" (click)="openFlight(f.flightCode)">
+                <span class="hit-main"><strong>{{ f.flightCode }} · {{ f.origin }} → {{ f.destination }}</strong><span class="small muted">[{{ f.match }}] {{ f.airline }} · {{ f.originCity }} → {{ f.destinationCity }} · {{ f.passengerCount }} pax</span></span>
+                <span class="pill {{ riskClass(f.riskLevel) }}">{{ f.riskLevel }}</span>
+              </button>
+            }
+          }
+          <div class="foot">
+            <a mat-button routerLink="/vuelos/pasajeros" [queryParams]="{ q: query() }">Ver pasajeros</a>
+            <a mat-button routerLink="/vuelos" [queryParams]="{ q: query() }">Ver vuelos</a>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Sincronización ATSG (solo administrador) -->
+  @if (session.isAdmin()) {
+    <div class="tool">
+      <button mat-stroked-button type="button" class="sync-btn" [class.is-busy]="sync.busy()" (click)="toggleSync()" aria-label="Sincronización ATSG" [attr.aria-expanded]="syncOpen()" aria-haspopup="dialog">
+        <span class="material-symbols-outlined">sync</span>
+        <span class="sync-label">Sincronizar</span>
+      </button>
+      @if (syncOpen()) {
+        <div class="popover sync-pop" role="dialog" aria-label="Sincronización ATSG">
+          <h3>Sincronización ATSG</h3>
+          <p class="muted small">Carga manual · ventana hoy + mañana · worker en segundo plano.</p>
+          <div class="row sync-actions">
+            <button mat-flat-button color="primary" type="button" (click)="sync.trigger('VUELOS')" [disabled]="sync.busy()" title="Importar vuelos y pasajeros ATSG (hoy y mañana)">Cargar vuelos</button>
+            <button mat-stroked-button type="button" (click)="sync.trigger('SCORE')" [disabled]="sync.busy()" title="Calcular scores de riesgo sobre el manifiesto cargado">Calcular scores</button>
+          </div>
+          @if (sync.panelVisible()) {
+            <div class="sync-panel" role="status" aria-live="polite">
+              <strong>{{ sync.statusLine() }}</strong>
+              <small>{{ sync.detailLine() }}</small>
+              <div class="track" aria-hidden="true"><i class="bar" [attr.data-state]="sync.job()?.status || 'QUEUED'" [style.width.%]="sync.progressPct()"></i></div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Alertas -->
+  <div class="tool">
+    <button mat-icon-button type="button" (click)="toggleAlerts()" aria-label="Alertas operativas" [attr.aria-expanded]="alertsOpen()">
+      <span class="material-symbols-outlined">notifications</span>
+      @if (alerts(); as a) { @if (a.count) { <span class="badge">{{ a.count }}</span> } }
+    </button>
+    @if (alertsOpen()) {
+      <div class="popover alerts-pop" role="dialog" aria-label="Alertas operativas">
+        <h3>Alertas operativas</h3>
+        @if (alertsError()) {
+          <p class="err small">No se pudieron cargar alertas / {{ alertsError() }}</p>
+        } @else if (alerts(); as a) {
+          @if (!a.alerts.length) {
+            <p class="muted small">Sin alertas pendientes. No hay indicadores críticos en este momento.</p>
+          }
+          @for (al of a.alerts; track $index) {
+            <button type="button" class="alert" (click)="openAlert(al)">
+              <span class="pill {{ alertClass(al.level) }}">{{ al.tag }}</span>
+              <span><strong>{{ al.title }}</strong><span class="small muted block">{{ al.detail }}</span></span>
+            </button>
+          }
+        } @else {
+          <p class="muted small">Cargando…</p>
+        }
+      </div>
+    }
+  </div>
+</div>

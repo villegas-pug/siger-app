@@ -1,0 +1,28 @@
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.kpi { display: flex; flex-direction: column; gap: 2px; }
+.kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.kpi-value { font-family: var(--font-brand); font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; font: inherit; color: var(--navy); }
+.tabs button.active { background: var(--navy2); color: #fff; border-color: var(--navy2); }
+.filters { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: start; }
+.filters .q { grid-column: span 2; }
+@media (max-width: 599.98px) { .filters .q { grid-column: 1 / -1; } }
+.filters mat-form-field, .user-form mat-form-field { width: 100%; }
+.form-grid { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.form-grid .full { grid-column: 1 / -1; }
+.user-form { display: flex; flex-direction: column; gap: 6px; }
+.user-form h2 { margin-bottom: 0; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1 1 auto; }
+.mt { margin-top: 12px; }
+.empty { color: var(--muted); text-align: center; padding: 18px; }
+.meter { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.meter .bar { flex: 1 1 auto; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: block; }
+.meter .bar span { display: block; height: 100%; }
+.matrix th.role-th, .matrix td { min-width: 110px; }
+.matrix td.center { text-align: center; }
+.matrix input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--navy2); }
+.events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.events li { border-left: 3px solid var(--navy2); padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; background: #f8fafd; border-radius: 6px; }
+.notice.ok { background: #ecfdf5; border-color: #86efac; color: #166534; }

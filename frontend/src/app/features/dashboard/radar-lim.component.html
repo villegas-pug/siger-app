@@ -1,0 +1,72 @@
+<section class="panel radar" id="radar" aria-labelledby="radar-title" [class.is-fs]="fullscreen()">
+  <div class="panel-head">
+    <div>
+      <h2 id="radar-title">Radar de llegadas {{ scope() === 'internacional' ? 'internacionales' : 'nacionales' }} a Lima</h2>
+      <p class="muted small">Top 15 {{ scope() === 'internacional' ? 'internacionales' : 'nacionales' }} más próximos a aterrizar en LIM.</p>
+    </div>
+    <div class="row">
+      <mat-button-toggle-group [value]="scope()" (change)="setScope($event.value)" aria-label="Alcance del radar">
+        <mat-button-toggle value="internacional">Internacionales</mat-button-toggle>
+        <mat-button-toggle value="nacional">Nacionales</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-stroked-button type="button" (click)="load()" [disabled]="loading()">{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
+      <button mat-stroked-button type="button" (click)="toggleFullscreen()" [attr.aria-pressed]="fullscreen()" title="Pantalla completa (Alt+F, Esc para salir)">
+        <span class="material-symbols-outlined">{{ fullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</span>
+        {{ fullscreen() ? 'Salir' : 'Pantalla completa' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="legend small">
+    <span><i class="dot plane"></i>Avión en aproximación</span>
+    <span><i class="dot risk"></i>Riesgo alto</span>
+    <span><i class="dot hub"></i>Hub LIM</span>
+    <span><i class="dot trail"></i>Estela de ruta</span>
+  </div>
+
+  <div class="map-wrap">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }}</div>
+    }
+    <div class="toolbar" role="toolbar" aria-label="Controles del mapa">
+      <button mat-icon-button type="button" (click)="zoom(1)" aria-label="Acercar"><span class="material-symbols-outlined">add</span></button>
+      <button mat-icon-button type="button" (click)="zoom(-1)" aria-label="Alejar"><span class="material-symbols-outlined">remove</span></button>
+      <button mat-stroked-button type="button" (click)="centerLim()">LIM</button>
+      <button mat-stroked-button type="button" (click)="fitAll()">Ajustar</button>
+      <button mat-stroked-button type="button" [class.on]="showTrails()" (click)="toggleTrails()">Estelas</button>
+      <button mat-stroked-button type="button" [class.on]="showLabels()" (click)="toggleLabels()">Etiquetas</button>
+    </div>
+    @if (options(); as opt) {
+      <div echarts [options]="opt" (chartInit)="onInit($event)" class="map" role="img" aria-label="Mapa de aproximaciones a Lima"></div>
+    } @else {
+      <div class="skeleton map"></div>
+    }
+    @if (data(); as d) {
+      <div class="hud small">RADAR LIM · {{ d.scope === 'internacional' ? 'INTERNACIONAL' : 'NACIONAL' }} · TOP {{ d.count }}</div>
+    }
+  </div>
+
+  <div class="side">
+    @if (data(); as d) {
+      <div class="stats">
+        <span><strong>{{ d.stats.flights }}</strong> En radar</span>
+        <span><strong>{{ nf(d.stats.passengers) }}</strong> Pasajeros</span>
+        <span><strong>{{ d.stats.inOperation }}</strong> En operación</span>
+        <span><strong>{{ d.stats.highRisk }}</strong> Riesgo alto</span>
+      </div>
+      @if (!d.flights.length) {
+        <p class="muted small">No hay llegadas próximas a LIM en la ventana actual.</p>
+      } @else {
+        <ol class="ranked">
+          @for (f of d.flights; track f.id) {
+            <li>
+              <span class="rank">{{ $index + 1 }}</span>
+              <span class="rank-main"><strong>{{ f.flight }}</strong><span class="small muted">{{ f.origin }} · {{ f.originName }} · {{ f.status }}</span></span>
+              <span class="rank-eta"><span class="pill {{ riskClass(f.risk) }}">{{ f.risk }}</span><span class="small">{{ etaLabel(f.minutesToLanding) }}</span></span>
+            </li>
+          }
+        </ol>
+      }
+    }
+  </div>
+</section>

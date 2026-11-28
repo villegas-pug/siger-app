@@ -1,0 +1,7 @@
+.filters { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: start; }
+.filters .q { grid-column: span 2; }
+@media (max-width: 599.98px) { .filters .q { grid-column: 1 / -1; } }
+.filters mat-form-field { width: 100%; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.empty { color: var(--muted); text-align: center; padding: 24px; }
+.skel { height: 220px; }

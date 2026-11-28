@@ -1,0 +1,84 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Equipo de Campo</h1>
+      <p class="lead">Registro de ocurrencias operativas. Sustituye el Excel de campo con filtros, trazabilidad y exportación.</p>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="exportExcel()">Exportar Excel</button>
+      @if (session.can('campo')) { <a mat-flat-button color="primary" routerLink="/campo/nuevo">+ Nueva ocurrencia</a> }
+    </div>
+  </header>
+
+  @if (data(); as d) {
+    <div class="kpis">
+      @for (k of d.kpis; track k.key) {
+        <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span></article>
+      }
+    </div>
+  }
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Filtros de ocurrencias">
+    <mat-form-field appearance="outline" class="q">
+      <mat-label>Buscar</mat-label>
+      <input matInput formControlName="q" placeholder="Persona, documento, ubicación, informe…" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Estado</mat-label>
+      <mat-select formControlName="estado"><mat-option value="">Todos</mat-option><mat-option value="BORRADOR">Borrador</mat-option><mat-option value="REGISTRADO">Registrado</mat-option><mat-option value="ANULADO">Anulado</mat-option></mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo</mat-label>
+      <mat-select formControlName="tipo"><mat-option value="">Todos</mat-option>@for (t of tipos; track t) { <mat-option [value]="t">{{ t }}</mat-option> }</mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Grupo</mat-label>
+      <mat-select formControlName="grupo"><mat-option value="">Todos</mat-option>@for (g of ['A','B','C','D']; track g) { <mat-option [value]="g">Grupo {{ g }}</mat-option> }</mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Desde</mat-label><input matInput type="date" formControlName="desde" /></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Hasta</mat-label><input matInput type="date" formControlName="hasta" /></mat-form-field>
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit">Filtrar</button>
+      @if (hasFilters()) { <button mat-stroked-button type="button" (click)="clear()">Limpiar</button> }
+    </div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button></div>
+    } @else if (!data()) {
+      <div class="skeleton skel"></div>
+    } @else if (data(); as d) {
+      @if (!d.items.length) {
+        <p class="empty">Aún no hay ocurrencias con este filtro. Use <strong>+ Nueva ocurrencia</strong> para dejar el Excel.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th class="num" [appSort]="'item'" [sort]="sort">Ítem</th><th [appSort]="'code'" [sort]="sort">Código</th><th [appSort]="'date'" [sort]="sort">Fecha</th><th [appSort]="'time'" [sort]="sort">Hora</th><th [appSort]="'group'" [sort]="sort">Grupo</th><th [appSort]="'place'" [sort]="sort">Ubicación</th><th [appSort]="'kind'" [sort]="sort">Tipo</th><th [appSort]="'person'" [sort]="sort">Persona</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th><th [appSort]="'report'" [sort]="sort">Informe</th><th [appSort]="'status'" [sort]="sort">Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.id) {
+                <tr [class.anulado]="r.estado === 'ANULADO'">
+                  <td class="num">{{ r.item }}</td>
+                  <td class="strong">{{ r.codigo }}</td>
+                  <td>{{ fmtDate(r.fecha) }}</td>
+                  <td>{{ r.hora || '—' }}</td>
+                  <td>{{ r.grupo_operativo ? 'Grupo ' + r.grupo_operativo : '—' }}</td>
+                  <td>{{ r.ubicacion }}</td>
+                  <td><span class="pill {{ tipoClass(r.tipo_ocurrencia) }}">{{ r.tipo_ocurrencia || '—' }}</span></td>
+                  <td>{{ r.nombre_completo || '—' }}<br /><span class="small muted">{{ r.documento }}</span></td>
+                  <td>{{ r.nacionalidad }}</td>
+                  <td><span class="ellipsis">{{ r.numero_informe }}</span></td>
+                  <td><span class="pill {{ r.estado === 'ANULADO' ? 'gray' : r.estado === 'BORRADOR' ? 'medium' : 'info' }}">{{ r.estado }}</span></td>
+                  <td class="nowrap"><a mat-button [routerLink]="['/campo', r.id]">Ver</a> · <a mat-button [routerLink]="['/campo', r.id, 'editar']">Editar</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
+      }
+    }
+  </section>
+</div>

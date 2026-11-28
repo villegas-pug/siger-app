@@ -1,0 +1,11 @@
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.kpi { display: flex; flex-direction: column; gap: 2px; }
+.kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.kpi-value { font-family: var(--font-brand); font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+.filters { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); align-items: start; }
+.filters .q { grid-column: span 2; }
+@media (max-width: 599.98px) { .filters .q { grid-column: 1 / -1; } }
+.filters mat-form-field { width: 100%; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.empty { color: var(--muted); text-align: center; padding: 24px; }
+.skel { height: 200px; }

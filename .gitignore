@@ -1,0 +1,10 @@
+# Excluir el proyecto legado
+/siger-legacy-v1/
+
+# Artefactos generados del frontend
+/frontend/.angular/
+/frontend/test-results/
+/frontend/e2e-report/
+
+# Lockfile accidental de la raíz; las dependencias están en frontend/
+/package-lock.json

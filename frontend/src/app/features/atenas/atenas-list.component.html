@@ -1,0 +1,107 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Grupo Atenas · Red Atenas</h1>
+      <p class="lead">Verificación documental y atenciones. Sustituye el Excel con la misma estructura de campos.</p>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="exportExcel()">Exportar Excel</button>
+      @if (session.can('atenas')) {
+        <a mat-flat-button color="primary" routerLink="/atenas/nuevo">+ Nueva atención</a>
+      }
+    </div>
+  </header>
+
+  @if (data(); as d) {
+    <div class="kpis">
+      @for (k of d.kpis; track k.key) {
+        <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span></article>
+      }
+    </div>
+  }
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Filtros de atenciones">
+    <mat-form-field appearance="outline" class="q">
+      <mat-label>Buscar</mat-label>
+      <input matInput formControlName="q" placeholder="Titular, documento, servidor, resultado…" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Estado</mat-label>
+      <mat-select formControlName="estado">
+        <mat-option value="">Todos</mat-option>
+        <mat-option value="BORRADOR">Borrador</mat-option>
+        <mat-option value="REGISTRADO">Registrado</mat-option>
+        <mat-option value="ANULADO">Anulado</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Resultado</mat-label>
+      <mat-select formControlName="resultado">
+        <mat-option value="">Todos</mat-option>
+        <mat-option value="AUTÉNTICO">Auténtico</mat-option>
+        <mat-option value="FALSO">Falso</mat-option>
+        <mat-option value="SOSPECHOSO">Sospechoso</mat-option>
+        <mat-option value="NO DETERMINADO">No determinado</mat-option>
+        <mat-option value="OTRO">Otro</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Desde</mat-label>
+      <input matInput type="date" formControlName="desde" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Hasta</mat-label>
+      <input matInput type="date" formControlName="hasta" />
+    </mat-form-field>
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit">Filtrar</button>
+      @if (applied()['q'] || applied()['estado'] || applied()['resultado'] || applied()['desde'] || applied()['hasta']) {
+        <button mat-stroked-button type="button" (click)="clear()">Limpiar</button>
+      }
+    </div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button></div>
+    } @else if (loading() && !data()) {
+      <div class="skeleton skel"></div>
+    } @else if (data(); as d) {
+      @if (!d.items.length) {
+        <p class="empty">Aún no hay atenciones con este filtro. Use <strong>+ Nueva atención</strong>.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th class="num" [appSort]="'item'" [sort]="sort">N°</th><th [appSort]="'code'" [sort]="sort">Código</th><th [appSort]="'date'" [sort]="sort">Fecha</th><th [appSort]="'start'" [sort]="sort">Inicio</th><th [appSort]="'end'" [sort]="sort">Fin</th><th [appSort]="'server'" [sort]="sort">Servidor</th>
+                <th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'holder'" [sort]="sort">Titular</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th><th [appSort]="'result'" [sort]="sort">Resultado</th><th [appSort]="'status'" [sort]="sort">Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.id) {
+                <tr [class.anulado]="r.estado === 'ANULADO'">
+                  <td class="num">{{ r.item }}</td>
+                  <td class="strong">{{ r.codigo }}</td>
+                  <td>{{ fmtDate(r.fecha) }}</td>
+                  <td>{{ r.hora_inicio_atencion || '—' }}</td>
+                  <td>{{ r.hora_fin_atencion || '—' }}</td>
+                  <td>{{ r.servidor_a_cargo }}</td>
+                  <td>{{ r.tipo_documento }} {{ r.numero_identidad }}<br /><span class="small muted">{{ r.pais_emite_documento }}</span></td>
+                  <td class="strong">{{ r.primer_apellido }} {{ r.segundo_apellido }}, {{ r.nombres }}</td>
+                  <td>{{ r.nacionalidad }}</td>
+                  <td><span class="pill {{ resultClass(r.resultado) }}">{{ r.resultado || 'PENDIENTE' }}</span></td>
+                  <td>
+                    <span class="pill {{ r.estado === 'ANULADO' ? 'gray' : r.estado === 'BORRADOR' ? 'medium' : 'info' }}">{{ r.estado }}</span>
+                  </td>
+                  <td class="nowrap"><a mat-button [routerLink]="['/atenas', r.id]">Ver</a> · <a mat-button [routerLink]="['/atenas', r.id, 'editar']">Editar</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
+      }
+    }
+  </section>
+</div>

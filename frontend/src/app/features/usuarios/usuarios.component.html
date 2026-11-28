@@ -1,0 +1,191 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Administración de usuarios</h1>
+      <p class="lead">Módulo exclusivo del perfil <strong>Administrador</strong>. Alta de cuentas, cambio de perfiles y contraseñas, y control de los módulos de cada perfil.</p>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="refresh()">Actualizar</button>
+      <button mat-flat-button color="primary" type="button" (click)="openNew()">Nuevo usuario</button>
+    </div>
+  </header>
+
+  @if (notice(); as n) {
+    <div class="notice" [class.error]="n.tone === 'error'" [class.ok]="n.tone === 'ok'" role="status">{{ n.text }}</div>
+  }
+
+  @if (stats(); as s) {
+    <div class="kpis">
+      <article class="panel kpi"><span class="kpi-label">Total</span><span class="kpi-value">{{ s.total }}</span><span class="small muted">Cuentas registradas</span></article>
+      <article class="panel kpi"><span class="kpi-label">Activos</span><span class="kpi-value">{{ s.active }}</span><span class="small muted">Pueden iniciar sesión</span></article>
+      <article class="panel kpi"><span class="kpi-label">Inactivos</span><span class="kpi-value">{{ s.inactive }}</span><span class="small muted">Baja lógica</span></article>
+      <article class="panel kpi"><span class="kpi-label">Administradores</span><span class="kpi-value">{{ s.admins }}</span><span class="small muted">Acceso al módulo usuarios</span></article>
+      <article class="panel kpi"><span class="kpi-label">Perfiles</span><span class="kpi-value">{{ s.byRole.length }}</span><span class="small muted">Roles institucionales</span></article>
+    </div>
+  }
+
+  <nav class="tabs" role="tablist" aria-label="Secciones de usuarios">
+    <button type="button" role="tab" [class.active]="tab() === 'usuarios'" (click)="setTab('usuarios')">Usuarios</button>
+    <button type="button" role="tab" [class.active]="tab() === 'accesos'" (click)="setTab('accesos')">Accesos por perfil</button>
+    <button type="button" role="tab" [class.active]="tab() === 'bitacora'" (click)="setTab('bitacora')">Bitácora</button>
+  </nav>
+
+  @if (tab() === 'usuarios') {
+    @if (showForm()) {
+      <form class="panel user-form" [formGroup]="userForm" (ngSubmit)="saveUser()" novalidate>
+        <h2>{{ editing() ? 'Editar · ' + editing()!.username : 'Nuevo usuario' }}</h2>
+        <p class="muted small">Complete los datos institucionales del operador.</p>
+        @if (formMessage()) { <div class="notice error" role="alert">{{ formMessage() }}</div> }
+        <div class="form-grid">
+          @if (!editing()) {
+            <mat-form-field appearance="outline"><mat-label>Usuario de acceso</mat-label><input matInput formControlName="username" placeholder="ej. jrodriguez" /></mat-form-field>
+          }
+          <mat-form-field appearance="outline"><mat-label>Perfil institucional</mat-label>
+            <mat-select formControlName="role">@for (r of roles; track r.code) { <mat-option [value]="r.code">{{ r.label }}</mat-option> }</mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Nombres</mat-label><input matInput formControlName="firstName" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Apellidos</mat-label><input matInput formControlName="lastName" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Correo</mat-label><input matInput type="email" formControlName="email" placeholder="correo@migraciones.gob.pe" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>CIP / Carné</mat-label><input matInput formControlName="cip" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Teléfono</mat-label><input matInput formControlName="phone" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Dependencia / oficina</mat-label><input matInput formControlName="office" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Cargo / título</mat-label><input matInput formControlName="positionTitle" placeholder="Vacío: título del perfil" /></mat-form-field>
+          <mat-form-field appearance="outline" class="full"><mat-label>Observaciones</mat-label><textarea matInput rows="2" formControlName="notes"></textarea></mat-form-field>
+        </div>
+
+        @if (!editing()) {
+          <h3 class="mt">Credenciales de acceso</h3>
+          <div class="form-grid">
+            <mat-form-field appearance="outline"><mat-label>Contraseña temporal</mat-label><input matInput type="password" formControlName="password" placeholder="Mínimo 10 caracteres" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Confirmar contraseña</mat-label><input matInput type="password" formControlName="password2" /></mat-form-field>
+          </div>
+          <div class="meter"><span class="bar"><span [style.width.%]="pwdStrength().pct" [style.background]="pwdStrength().color"></span></span><span class="small">{{ pwdStrength().label }}</span></div>
+          <mat-checkbox formControlName="mustChangePassword">Debe cambiar la contraseña en el próximo acceso</mat-checkbox>
+        } @else {
+          <mat-checkbox formControlName="isActive">Usuario activo</mat-checkbox>
+        }
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="cancelForm()">Cancelar</button>
+          <span class="spacer"></span>
+          <button mat-flat-button color="primary" type="submit">Guardar</button>
+        </div>
+      </form>
+    }
+
+    @if (resetFor(); as u) {
+      <form class="panel user-form" [formGroup]="resetForm" (ngSubmit)="submitReset()" novalidate>
+        <h2>Restablecer contraseña</h2>
+        <p class="muted small">{{ u.fullName }} ({{ u.username }})</p>
+        @if (resetError()) { <div class="notice error" role="alert">{{ resetError() }}</div> }
+        <div class="form-grid">
+          <mat-form-field appearance="outline"><mat-label>Nueva contraseña</mat-label><input matInput type="password" formControlName="pwd1" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Confirmar</mat-label><input matInput type="password" formControlName="pwd2" /></mat-form-field>
+        </div>
+        <mat-checkbox formControlName="mustChange">Obligar cambio en el próximo acceso</mat-checkbox>
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="resetFor.set(null)">Cancelar</button>
+          <span class="spacer"></span>
+          <button mat-flat-button color="primary" type="submit">Restablecer</button>
+        </div>
+      </form>
+    }
+
+    <form class="panel filters" [formGroup]="filters" (ngSubmit)="applyFilters()" role="search" aria-label="Filtros de usuarios">
+      <mat-form-field appearance="outline" class="q"><mat-label>Buscar</mat-label><input matInput formControlName="q" placeholder="Usuario, nombre, CIP, correo…" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Perfil</mat-label>
+        <mat-select formControlName="role"><mat-option value="">Todos</mat-option>@for (r of roles; track r.code) { <mat-option [value]="r.code">{{ r.label }}</mat-option> }</mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Estado</mat-label>
+        <mat-select formControlName="status"><mat-option value="">Todos</mat-option><mat-option value="active">Activos</mat-option><mat-option value="inactive">Inactivos</mat-option></mat-select>
+      </mat-form-field>
+      <div class="actions"><button mat-flat-button color="primary" type="submit">Filtrar</button></div>
+    </form>
+
+    <section class="panel">
+      <h2>Directorio de usuarios</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th [appSort]="'username'" [sort]="sort">Usuario</th><th [appSort]="'name'" [sort]="sort">Nombre</th><th [appSort]="'role'" [sort]="sort">Perfil</th><th [appSort]="'cip'" [sort]="sort">CIP</th><th [appSort]="'office'" [sort]="sort">Dependencia</th><th [appSort]="'active'" [sort]="sort">Estado</th><th [appSort]="'last'" [sort]="sort">Último acceso</th><th>Acciones</th></tr></thead>
+          <tbody>
+            @for (u of sortedUsers(); track u.id) {
+              <tr>
+                <td class="strong">{{ u.username }}</td>
+                <td>{{ u.fullName }}<br /><span class="small muted">{{ u.email }}</span></td>
+                <td><span class="pill {{ roleClass(u.role) }}">{{ u.roleLabel }}</span></td>
+                <td>{{ u.cip || '—' }}</td>
+                <td>{{ u.office || u.positionTitle || '—' }}</td>
+                <td><span class="pill {{ u.isActive ? 'low' : 'extreme' }}">{{ u.isActive ? 'Activo' : 'Inactivo' }}</span></td>
+                <td>{{ fmtDateTime(u.lastLogin) }}</td>
+                <td class="nowrap">
+                  <button mat-button type="button" (click)="openEdit(u)">Editar</button>
+                  <button mat-button type="button" (click)="openReset(u)">Contraseña</button>
+                  <button mat-button type="button" [disabled]="u.id === session.user()?.id && u.isActive" (click)="toggleActive(u)">{{ u.isActive ? 'Desactivar' : 'Activar' }}</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty">No hay usuarios con esos filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (tab() === 'accesos') {
+    <section class="panel">
+      <h2>Matriz de módulos por perfil</h2>
+      <p class="muted small">Defina qué pantallas ve cada perfil. El Administrador siempre tiene acceso total. El módulo Usuarios solo para Administrador.</p>
+      @if (matrix(); as m) {
+        <div class="table-wrap">
+          <table class="data matrix">
+            <thead>
+              <tr>
+                <th>Sección</th><th>Módulo</th>
+                @for (r of m.roles; track r.code) { <th class="role-th">{{ r.label }}<br /><span class="small muted">{{ r.userCount }} usuario(s)</span></th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (mod of m.modules; track mod.key) {
+                <tr>
+                  <td class="small muted">{{ mod.section }}</td>
+                  <td class="strong">{{ mod.label }}</td>
+                  @for (r of m.roles; track r.code) {
+                    <td class="center">
+                      <input type="checkbox" [checked]="cell(r.code, mod.key)" [disabled]="isLocked(r.code, mod.key)"
+                        [attr.aria-label]="mod.label + ' para ' + r.label"
+                        (change)="toggleCell(r.code, mod.key, $any($event.target).checked)" />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="actions mt">
+          <span class="spacer"></span>
+          <button mat-flat-button color="primary" type="button" (click)="saveMatrix()">Guardar accesos</button>
+        </div>
+      }
+    </section>
+  }
+
+  @if (tab() === 'bitacora') {
+    <section class="panel">
+      <h2>Bitácora administrativa</h2>
+      <p class="muted small">Altas, ediciones, cambios de perfil, contraseñas y matriz de accesos.</p>
+      @if (!events().length) {
+        <p class="empty">Sin eventos. Las acciones administrativas aparecerán aquí.</p>
+      } @else {
+        <ul class="events">
+          @for (e of events(); track e.id) {
+            <li>
+              <strong>{{ e.actionLabel }} · {{ e.target }}</strong>
+              <span>{{ e.detail }}</span>
+              <span class="small muted">{{ e.actor || 'Sistema' }} · {{ fmtDateTime(e.createdAt) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>

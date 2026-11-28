@@ -1,0 +1,70 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Padrón y Evaluación Integrada de Pasajeros</h1>
+      <p class="lead">
+        @if (result(); as r) { {{ nf(r.total) }} registros · se muestran 50 por página para no saturar el navegador. } @else { Cargando padrón… }
+      </p>
+    </div>
+  </header>
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Filtros de pasajeros">
+    <mat-form-field appearance="outline" class="q"><mat-label>Buscar</mat-label><input matInput formControlName="q" placeholder="Buscar por nombre, doc, PNR..." /></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Riesgo</mat-label>
+      <mat-select formControlName="risk">
+        <mat-option value="">Todos los niveles</mat-option>
+        <mat-option value="EXTREMO">Riesgo extremo</mat-option>
+        <mat-option value="ALTO">Riesgo alto</mat-option>
+        <mat-option value="MEDIO">Riesgo medio</mat-option>
+        <mat-option value="BAJO">Riesgo bajo</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit">Filtrar</button>
+      <button mat-stroked-button type="button" (click)="clear()">Limpiar</button>
+    </div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button></div>
+    } @else if (result(); as r) {
+      @if (!r.items.length) {
+        <p class="empty">No hay pasajeros registrados con esos criterios.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th class="num">#</th><th [appSort]="'name'" [sort]="sort">Pasajero</th><th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th><th [appSort]="'flight'" [sort]="sort">Vuelo</th><th [appSort]="'pnr'" [sort]="sort">PNR</th><th [appSort]="'seat'" [sort]="sort">Asiento</th><th [appSort]="'risk'" [sort]="sort">Riesgo ATSG</th><th class="num" [appSort]="'score'" [sort]="sort">Score</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+              @for (p of rows(); track p.id; let i = $index) {
+                <tr>
+                  <td class="num muted">{{ (r.page - 1) * r.pageSize + i + 1 }}</td>
+                  <td class="strong">{{ p.fullName }}</td>
+                  <td>{{ p.documentType }}: {{ p.documentNumber }}</td>
+                  <td>{{ p.nationality }}</td>
+                  <td>{{ p.flightCode || '—' }}</td>
+                  <td>{{ p.pnr || '—' }}</td>
+                  <td>{{ p.seat || '—' }}</td>
+                  <td><span class="pill {{ riskClass(p.riskLevel) }}">{{ p.riskLevel }}</span></td>
+                  <td class="num">{{ p.score }}</td>
+                  <td class="nowrap">
+                    <a mat-button [routerLink]="['/vuelos/pasajeros', p.id]">Ver resumen ↗</a>
+                    <button mat-button type="button" (click)="openFicha(p)">Ficha rápida</button>
+                    @if (session.can('secundario')) {
+                      <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ passenger_id: p.id }">Crear acta</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="r.page" [pages]="r.pages" [total]="r.total" [pageSize]="r.pageSize" (pageChange)="goPage($event)" />
+      }
+    } @else {
+      <div class="skeleton skel"></div>
+    }
+  </section>
+</div>

@@ -1,0 +1,47 @@
+<div class="login-wrap">
+  <section class="login-card panel" aria-labelledby="login-title">
+    <img class="logo" src="brand/migraciones-logo.png" alt="Superintendencia Nacional de Migraciones" />
+    <h1 id="login-title">Sistema Inteligente <span>de Perfilamiento</span></h1>
+    <p class="lead">Una sala para leer vuelos, documentos y reservas antes de la decisión operativa.</p>
+
+    @if (message(); as m) {
+      <div class="notice" [class.error]="m.tone === 'error'" [class.warn]="m.tone === 'warn'" [class.info]="m.tone === 'info'" role="alert">
+        <span aria-hidden="true">● </span>{{ m.text }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>Usuario</mat-label>
+        <input matInput formControlName="username" autocomplete="username" placeholder="Ingrese su usuario" appAutofocus />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input matInput [type]="showPwd() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="••••••••••••" />
+        <button mat-icon-button matSuffix type="button" (click)="showPwd.set(!showPwd())" [attr.aria-label]="'Mostrar u ocultar contraseña'">
+          <mat-icon>{{ showPwd() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="submit" class="submit" [disabled]="busy()">
+        {{ busy() ? 'Ingresando…' : 'Ingresar a la sala' }}
+      </button>
+    </form>
+
+    <p class="foot">Acceso institucional · Superintendencia Nacional de Migraciones / Sistema Inteligente de Perfilamiento</p>
+  </section>
+
+  <aside class="demo panel" aria-labelledby="demo-title">
+    <h2 id="demo-title">Cuentas de demostración</h2>
+    <p class="muted small">Datos ficticios. Clave de todas las cuentas: <span class="mono">Siger2026demo</span></p>
+    <ul>
+      @for (a of accounts; track a.username) {
+        <li>
+          <button type="button" class="acc" (click)="useAccount(a.username)">
+            <span class="strong">{{ a.username }}</span>
+            <span class="small muted">{{ a.role }} · {{ a.note }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </aside>
+</div>

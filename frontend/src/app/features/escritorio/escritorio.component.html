@@ -1,0 +1,208 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Consolidado de Perfilamiento de Escritorio</h1>
+      <p class="lead">Carga masiva de archivos Excel institucionales (hoja formato). Revise, edite y guarde el consolidado por grupo y turno.</p>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="loadHistory()">Actualizar</button>
+    </div>
+  </header>
+
+  @if (notice(); as n) {
+    <div class="notice" [class.ok]="n.tone === 'ok'" [class.error]="n.tone === 'error'" [class.warn]="n.tone === 'warn'" role="status">{{ n.text }}</div>
+  }
+
+  @if (validation(); as v) {
+    <section class="panel validation" role="alertdialog" aria-labelledby="val-title">
+      <h2 id="val-title">No se cargó el archivo</h2>
+      <p>{{ v.message }}</p>
+      @if (v.details.length) {
+        <ul>@for (d of v.details; track $index) { <li>{{ d }}</li> }</ul>
+      }
+      <button mat-flat-button color="primary" type="button" (click)="validation.set(null)">Entendido</button>
+    </section>
+  }
+
+  <section class="panel" aria-labelledby="upload-title">
+    <h2 id="upload-title">Carga masiva Excel</h2>
+    <div class="upload-grid">
+      <label class="drop" [class.drag]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+        <input #fileInput type="file" accept=".xlsx" hidden (change)="pick(fileInput.files)" aria-label="Seleccionar archivo Excel" />
+        <span class="material-symbols-outlined big" aria-hidden="true">upload_file</span>
+        @if (file(); as f) {
+          <strong>{{ f.name }} · {{ sizeMb(f) }} MB</strong>
+        } @else {
+          <strong>Arrastre el archivo .xlsx aquí</strong>
+          <span class="small muted">o haga clic para seleccionar · máximo 25 MB</span>
+        }
+        <button type="button" mat-stroked-button (click)="fileInput.click(); $event.preventDefault()">Seleccionar archivo</button>
+      </label>
+
+      <form [formGroup]="uploadForm" class="upload-form" (ngSubmit)="process()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>Grupo operativo</mat-label>
+          <mat-select formControlName="group">
+            <mat-option value="">Detectar del Excel</mat-option>
+            @for (g of ['A','B','C','D']; track g) { <mat-option [value]="g">GRUPO {{ g }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Turno</mat-label>
+          <mat-select formControlName="shift">
+            <mat-option value="">Seleccione</mat-option>
+            <mat-option value="MAÑANA">Mañana</mat-option>
+            <mat-option value="TARDE">Tarde</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Periodo / referencia</mat-label>
+          <input matInput formControlName="period" maxlength="80" placeholder="Ej. OCTUBRE 2026" />
+        </mat-form-field>
+        <div class="actions">
+          <button mat-flat-button color="primary" type="submit" [disabled]="!file() || uploading()">{{ uploading() ? 'Procesando…' : 'Procesar y guardar en BD' }}</button>
+          <button mat-stroked-button type="button" (click)="clearFile()" [disabled]="!file()">Quitar archivo</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="Resumen">
+    <article class="panel kpi"><span class="kpi-label">Cargas</span><span class="kpi-value">{{ history()?.totalBatches ?? 0 }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Filas importadas</span><span class="kpi-value">{{ detail()?.batch?.importedRows ?? '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Grupo activo</span><span class="kpi-value">{{ detail()?.batch?.groupLabel || '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Omitidas</span><span class="kpi-value">{{ detail()?.batch?.skippedRows ?? '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Estado</span><span class="kpi-value small">{{ detail()?.batch?.status ?? '—' }}</span></article>
+  </section>
+
+  <section class="panel" aria-labelledby="hist-title">
+    <h2 id="hist-title">Historial de consolidados</h2>
+    <form class="filters" [formGroup]="historyFilter" (ngSubmit)="filterHistory()" role="search">
+      <mat-form-field appearance="outline" class="q"><mat-label>Buscar carga</mat-label><input matInput formControlName="q" placeholder="Archivo, grupo u operador" /></mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Grupo</mat-label>
+        <mat-select formControlName="grupo"><mat-option value="">Todos</mat-option>@for (g of ['A','B','C','D']; track g) { <mat-option [value]="g">{{ g }}</mat-option> }</mat-select>
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="submit">Filtrar</button>
+      <button mat-stroked-button type="button" (click)="loadHistory()">Recargar historial</button>
+    </form>
+
+    @if (historyError()) {
+      <div class="notice error" role="alert">{{ historyError() }} <button mat-button type="button" (click)="loadHistory()">Reintentar</button></div>
+    } @else if (history(); as h) {
+      @if (!h.items.length) {
+        <p class="empty">Sin cargas registradas.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Fecha carga</th><th>Grupo</th><th>Turno</th><th>Archivo</th><th class="num">Filas</th><th>Estado</th><th>Usuario</th><th>Acción</th></tr></thead>
+            <tbody>
+              @for (b of h.items; track b.id) {
+                <tr [class.selected]="detail()?.batch?.id === b.id">
+                  <td class="nowrap">{{ fmtDateTime(b.createdAt) }}</td>
+                  <td class="strong">{{ b.groupLabel || b.groupCode || '—' }}</td>
+                  <td>{{ b.shift === 'MAÑANA' ? 'Mañana' : b.shift === 'TARDE' ? 'Tarde' : '—' }}</td>
+                  <td><span class="ellipsis">{{ b.fileName }}</span></td>
+                  <td class="num">{{ b.importedRows }}</td>
+                  <td><span class="pill {{ statusClass(b.status) }}">{{ b.status }}</span></td>
+                  <td>{{ b.importedBy }}</td>
+                  <td><button mat-button type="button" (click)="openBatch(b.id)">Ver</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="h.page" [pages]="h.pages" [total]="h.total" [pageSize]="h.pageSize" (pageChange)="goHistory($event)" />
+      }
+    } @else {
+      <div class="skeleton skel"></div>
+    }
+  </section>
+
+  @if (detailError()) { <div class="notice error" role="alert">{{ detailError() }}</div> }
+
+  @if (detail(); as d) {
+    <section class="panel" aria-labelledby="detail-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="detail-title">Detalle del consolidado</h2>
+          <p>{{ d.batch.groupLabel }} · {{ d.batch.shift }} · {{ d.batch.importedBy }} · {{ d.batch.fileName }} · hoja {{ d.batch.sheetName }} · {{ d.total }} filas</p>
+        </div>
+        <button mat-stroked-button type="button" class="danger" (click)="remove()">Eliminar carga</button>
+      </div>
+
+      @if (d.batch.warnings.length) {
+        <div class="notice warn"><ul>@for (w of d.batch.warnings; track $index) { <li>{{ w }}</li> }</ul></div>
+      }
+
+      <div class="edit-bar">
+        <span class="small">
+          Todos los campos son editables. Los cambios se guardan en esta misma carga para revisión posterior.
+          @if (dirtyCount()) { <strong> {{ dirtyCount() }} fila(s) con cambios sin guardar en esta carga.</strong> }
+        </span>
+        <button mat-flat-button color="primary" type="button" (click)="save()" [disabled]="!dirtyCount() || saving()">
+          {{ dirtyCount() ? 'Guardar cambios (' + dirtyCount() + ')' : 'Guardar cambios' }}
+        </button>
+      </div>
+
+      <form class="filters" (ngSubmit)="searchRows()" role="search">
+        <mat-form-field appearance="outline" class="q"><mat-label>Buscar filas</mat-label><input matInput [formControl]="detailQuery" placeholder="Apellido, documento, nacionalidad, resultado…" /></mat-form-field>
+        <button mat-flat-button color="primary" type="submit">Buscar</button>
+      </form>
+
+      @if (!d.items.length) {
+        <p class="empty">Sin filas para el filtro actual.</p>
+      } @else if (viewport.isDesktop()) {
+        <div class="grid-wrap">
+          <table class="data grid">
+            <thead>
+              <tr>
+                @for (c of columns; track c.key) { <th [class.res]="resultKeys.has(c.key)" [title]="c.subheader">{{ c.header }}</th> }
+                <th>Usuario</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of d.items; track r.id) {
+                <tr>
+                  @for (c of columns; track c.key) {
+                    <td [class.dirty]="isDirtyCell(r, c.key)" (click)="startEdit(r, c.key)">
+                      @if (isEditing(r, c.key)) {
+                        @if (c.key === 'resultado_escritorio') {
+                          <select class="cell-input" (change)="commit(r, c.key, $any($event.target).value)" (blur)="cancelEdit()" appAutofocus>
+                            @for (o of resultados; track o) { <option [value]="o" [selected]="value(r, c.key) === o">{{ o }}</option> }
+                          </select>
+                        } @else {
+                          <input class="cell-input" [value]="value(r, c.key)" appAutofocus
+                            (keydown.enter)="commit(r, c.key, $any($event.target).value)" (keydown.escape)="cancelEdit()" (blur)="commit(r, c.key, $any($event.target).value)" />
+                        }
+                      } @else {
+                        {{ value(r, c.key) }}
+                      }
+                    </td>
+                  }
+                  <td class="small">{{ r.editedBy || r.loadedBy }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="cards">
+          @for (r of d.items; track r.id) {
+            <article class="card-row" [class.dirty-card]="edits()[r.id]">
+              <div class="card-title"><span>Fila {{ r.rowIndex }} · {{ value(r, 'apellido1') }} {{ value(r, 'nombres') }}</span>
+                <span class="pill {{ value(r, 'resultado_escritorio') === 'ALTO' ? 'high' : value(r, 'resultado_escritorio') === 'RIESGO MEDIO' ? 'medium' : 'low' }}">{{ value(r, 'resultado_escritorio') || '—' }}</span>
+              </div>
+              <dl>
+                @for (k of cardKeys; track k) { <dt>{{ label(k) }}</dt><dd>{{ value(r, k) || '—' }}</dd> }
+              </dl>
+              <div class="card-actions"><button mat-stroked-button type="button" (click)="openRow(r)">Ver y editar los 53 campos</button></div>
+            </article>
+          }
+        </div>
+      }
+
+      <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goDetail($event)" />
+    </section>
+  }
+</div>

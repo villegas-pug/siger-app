@@ -1,0 +1,229 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Acta de Resultado de Perfilamiento</h1>
+      <p class="lead">
+        Perfilamiento Secundario · formulario de 12 pasos
+        @if (acta(); as a) { · {{ a.passengerName }} }
+      </p>
+    </div>
+    <div class="actions">
+      <a mat-stroked-button routerLink="/actas">Ver actas realizadas</a>
+      @if (issued()) { <button mat-stroked-button type="button" (click)="openTools('anexos')">Evidencias / anexos</button> }
+      @if (actaId()) {
+        <button mat-stroked-button type="button" (click)="printActa()">Visualizar / Imprimir acta</button>
+        <button mat-stroked-button type="button" (click)="downloadWord()">Descargar Word</button>
+      }
+    </div>
+  </header>
+
+  <section class="panel status-bar" aria-live="polite">
+    <span>Estado del acta:</span>
+    <span class="pill {{ statusLabel() === 'EMITIDA' ? 'info' : statusLabel() === 'COMPLETA' ? 'low' : 'gray' }}">{{ statusLabel() }}</span>
+    <span class="small muted">
+      @switch (statusLabel()) {
+        @case ('BORRADOR') { Borrador editable · evidencias al emitir }
+        @case ('EMITIDA') { Lista para cargar acta firmada y evidencias }
+        @default { Expediente completo · Acta Final disponible }
+      }
+    </span>
+    @if (acta(); as a) { <span class="mono small">{{ a.actaNumber }}</span> }
+    <span class="spacer"></span>
+    @if (status()) { <span class="small">{{ status() }}</span> }
+  </section>
+
+  @if (mode() === 'correct') {
+    <div class="notice warn" role="note">Está corrigiendo un acta ya emitida. Al guardar debe sustentar el motivo. El cambio queda registrado con su usuario, la fecha y los campos modificados.</div>
+  }
+  @if (banner(); as b) {
+    <div class="notice {{ b.tone === 'ok' ? 'ok' : b.tone === 'error' ? 'error' : b.tone === 'warn' ? 'warn' : 'info' }}" role="status">{{ b.text }}</div>
+  }
+  @if (issues().length) {
+    <div class="notice error" role="alert"><strong>No se puede emitir el acta.</strong> {{ issues()[0] }}</div>
+  }
+  @if (loading()) { <div class="skeleton sk-line"></div> }
+
+  <nav class="steps" aria-label="Pasos del acta">
+    @for (s of steps; track s.title; let i = $index) {
+      <button type="button" class="step" [class.active]="step() === i" (click)="go(i)" [attr.aria-current]="step() === i ? 'step' : null">
+        <span class="n">{{ i + 1 }}</span>{{ s.title }}
+      </button>
+    }
+  </nav>
+
+  <form class="panel wizard" [formGroup]="form" novalidate (submit)="$event.preventDefault()">
+    <div class="step-head">
+      <h2>{{ steps[step()].title }}</h2>
+      @if (steps[step()].intro) { <p class="muted small">{{ steps[step()].intro }}</p> }
+    </div>
+
+    @if (steps[step()].special === 'vista-previa') {
+      <p class="muted small">Revise el formato reducido oficial en pantalla. Para imprimir o guardar PDF use <strong>Visualizar / Imprimir acta</strong>.</p>
+      @let d = preview();
+      <article class="doc">
+        <h3>ACTA DE RESULTADO DE PERFILAMIENTO N° {{ d.actaNo }}</h3>
+        <p class="justify">{{ d.intro }}</p>
+        @for (sec of d.sections; track sec.title) {
+          <h4>{{ sec.title }}</h4>
+          <dl class="defs">
+            @for (l of sec.lines; track l.label) { <dt>{{ l.label }}</dt><dd>{{ l.value }}</dd> }
+          </dl>
+        }
+        <h4>4. CONCLUSIÓN</h4>
+        <p>concluyen que <strong>{{ d.conclusion }}</strong> — en virtud de la información obtenida— se determina.</p>
+        <p class="small">VALIDACIÓN ADMITIDO: {{ d.admitido || '—' }}</p>
+      </article>
+      <div class="row">
+        <button mat-stroked-button type="button" (click)="printActa()">Visualizar / Imprimir acta</button>
+        <button mat-stroked-button type="button" (click)="downloadWord()">Descargar Word</button>
+      </div>
+    }
+
+    @if (steps[step()].special !== 'vista-previa') {
+      <div class="form-grid">
+        @for (def of steps[step()].fields; track def.key) {
+          @if (visible(def)) {
+            @switch (def.type) {
+              @case ('readonly') {
+                <div class="ro">
+                  <span class="ro-label">{{ def.label }}</span>
+                  <span class="ro-value">{{ form.controls[def.key].value || '—' }}</span>
+                </div>
+              }
+              @case ('select') {
+                <mat-form-field appearance="outline" [class.wide]="def.wide">
+                  <mat-label>{{ def.label }}</mat-label>
+                  <mat-select [formControl]="control(def.key)">
+                    <mat-option value="">Seleccione</mat-option>
+                    @for (o of def.options ?? []; track o) { <mat-option [value]="o">{{ o }}</mat-option> }
+                  </mat-select>
+                  @if (err(def.key)) { <mat-error>{{ err(def.key) }}</mat-error> } @else if (def.hint && requiredNow(def)) { <mat-hint>{{ def.hint }}</mat-hint> }
+                </mat-form-field>
+              }
+              @case ('textarea') {
+                <mat-form-field appearance="outline" class="wide">
+                  <mat-label>{{ def.label }}{{ requiredNow(def) ? ' *' : '' }}</mat-label>
+                  <textarea matInput rows="3" [formControl]="control(def.key)" [placeholder]="def.placeholder ?? ''"></textarea>
+                  @if (err(def.key)) { <mat-error>{{ err(def.key) }}</mat-error> }
+                  @if (def.source) { <mat-hint>[{{ def.source }}]</mat-hint> }
+                </mat-form-field>
+              }
+              @case ('staff-api') {
+                <mat-form-field appearance="outline" class="wide-sm">
+                  <mat-label>{{ def.label }}{{ requiredNow(def) ? ' *' : '' }}</mat-label>
+                  <input matInput [formControl]="control(def.key)" [matAutocomplete]="ac" (input)="onStaffInput(def.key, 'OPERADOR_API')" autocomplete="off" />
+                  <mat-autocomplete #ac="matAutocomplete">
+                    @for (o of staffFor(def.key); track o.id) { <mat-option [value]="o.name">{{ o.name }}</mat-option> }
+                  </mat-autocomplete>
+                  @if (err(def.key)) { <mat-error>{{ err(def.key) }}</mat-error> } @else { <mat-hint>Escriba el nombre: la lista se filtra al teclear. Si no aparece, puede dejarlo escrito.</mat-hint> }
+                </mat-form-field>
+              }
+              @case ('staff-pcm') {
+                <mat-form-field appearance="outline" class="wide-sm">
+                  <mat-label>{{ def.label }}{{ requiredNow(def) ? ' *' : '' }}</mat-label>
+                  <input matInput [formControl]="control(def.key)" [matAutocomplete]="acp" (input)="onStaffInput(def.key, 'INSPECTOR_PCM')" autocomplete="off" />
+                  <mat-autocomplete #acp="matAutocomplete">
+                    @for (o of staffFor(def.key); track o.id) { <mat-option [value]="o.name">{{ o.name }}</mat-option> }
+                  </mat-autocomplete>
+                  @if (err(def.key)) { <mat-error>{{ err(def.key) }}</mat-error> } @else if (def.hint) { <mat-hint>{{ def.hint }}</mat-hint> }
+                </mat-form-field>
+              }
+              @default {
+                <mat-form-field appearance="outline" [class.wide]="def.wide">
+                  <mat-label>{{ def.label }}{{ requiredNow(def) ? ' *' : '' }}</mat-label>
+                  <input matInput [type]="def.type === 'date' ? 'date' : def.type === 'datetime' ? 'datetime-local' : 'text'" [formControl]="control(def.key)" [placeholder]="def.placeholder ?? ''" [attr.aria-required]="requiredNow(def)" />
+                  @if (err(def.key)) { <mat-error>{{ err(def.key) }}</mat-error> } @else if (def.source) { <mat-hint>[{{ def.source }}]</mat-hint> } @else if (def.hint) { <mat-hint>{{ def.hint }}</mat-hint> }
+                </mat-form-field>
+              }
+            }
+          }
+        }
+      </div>
+    }
+
+    @if (steps[step()].special === 'impedimentos') {
+      <section class="impedimentos" aria-label="Impedimentos">
+        <h3>Impedimentos — artículos 48 y 49 del D. Leg. N.° 1350</h3>
+        <p class="muted small">Puede registrar uno o más incisos de ingreso (artículo 48) o de salida (artículo 49).</p>
+        @for (imp of impediments(); track $index; let i = $index) {
+          <div class="imp-row" [class.dup]="isDuplicate(imp.code, i)">
+            <mat-form-field appearance="outline" class="wide">
+              <mat-label>Impedimento {{ i + 1 }} · Inciso</mat-label>
+              <select matNativeControl [value]="imp.code" (change)="setImpediment(i, $any($event.target).value)" [disabled]="mode() === 'view'">
+                <option value="">Seleccione el inciso aplicable</option>
+                @for (g of groups; track g.label) {
+                  <optgroup [label]="g.label">
+                    @for (c of g.codes; track c) { <option [value]="c" [disabled]="impediments().some((x, j) => j !== i && x.code === c)">{{ labels[c] }}</option> }
+                  </optgroup>
+                }
+              </select>
+              @if (isDuplicate(imp.code, i)) { <mat-hint class="err">Este inciso ya está registrado en otro impedimento.</mat-hint> }
+            </mat-form-field>
+            <button mat-button type="button" (click)="removeImpediment(i)" [disabled]="mode() === 'view'">Quitar</button>
+          </div>
+        }
+        <div class="row">
+          <button mat-stroked-button type="button" (click)="addImpediment()" [disabled]="impediments().length >= maxImpediments || mode() === 'view'">+ Agregar impedimento</button>
+          <span class="small muted">{{ impediments().filter(x => x.code).length ? impediments().filter(x => x.code).length + ' impedimento(s) registrado(s)' : 'Sin impedimentos registrados (opcional)' }}</span>
+        </div>
+      </section>
+    }
+
+    @if (steps[step()].special === 'impedimentos' && acta(); as a) {
+      <section class="evidence" aria-label="Evidencias y anexos del acta">
+        <h3>Evidencias y anexos del acta</h3>
+        <p class="small muted">{{ a.expedienteLabel }}. Estado 2 (Emitida): para el Acta Final (PDF) cargue acta firmada (sello) y evidencias; el detalle de anexos está en el botón <strong>Evidencias / anexos</strong>.</p>
+      </section>
+    }
+
+    @if (steps[step()].special === 'suscripcion') {
+      <div class="cards">
+        <div class="card"><strong>Actualizar vista previa</strong><span class="small muted">Refleja firmas y datos finales</span></div>
+        <div class="card"><strong>Guardar borrador</strong><span class="small muted">Conserva el acta sin código definitivo</span></div>
+        <div class="card"><strong>Emitir acta</strong><span class="small muted">Valida y genera el correlativo oficial</span></div>
+      </div>
+    }
+
+    @if (correction().length) {
+      <section class="trace" aria-label="Trazabilidad de correcciones">
+        <h3>Trazabilidad de correcciones</h3>
+        <ul>
+          @for (c of correction(); track c.id) {
+            <li>
+              <strong>{{ c.editorName }}</strong> · {{ c.editorRoleLabel }} · {{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+              <div class="small">{{ c.reason }}</div>
+              <ul class="small">@for (ch of c.changes; track ch.field) { <li>{{ ch.label }}: {{ ch.before || '—' }} → {{ ch.after || '—' }}</li> }</ul>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (askReason()) {
+      <section class="reason" aria-label="Sustento de la corrección">
+        <h3>Sustento de la corrección</h3>
+        <p class="muted small">Esta acta ya fue emitida. Describa qué corrige y por qué. El texto queda asociado a su usuario y no se puede borrar.</p>
+        <textarea #reasonBox rows="3" placeholder="Ejemplo: se corrige la nacionalidad porque el documento consular consigna otra distinta a la registrada al emitir."></textarea>
+        <div class="row">
+          <button mat-stroked-button type="button" (click)="askReason.set(false)">Cancelar</button>
+          <button mat-flat-button color="primary" type="button" (click)="confirmCorrection(reasonBox.value)" [disabled]="busy()">Registrar corrección</button>
+        </div>
+      </section>
+    }
+
+    <footer class="nav">
+      <button mat-stroked-button type="button" (click)="prev()" [disabled]="step() === 0">Anterior</button>
+      <span class="spacer"></span>
+      @if (mode() !== 'view' && mode() !== 'correct') {
+        <button mat-stroked-button type="button" (click)="saveDraft()" [disabled]="busy()">{{ busy() ? 'Guardando borrador…' : 'Guardar borrador' }}</button>
+      }
+      @if (!isLastStep()) {
+        <button mat-flat-button color="primary" type="button" (click)="next()">Siguiente</button>
+      } @else if (mode() === 'correct') {
+        <button mat-flat-button color="primary" type="button" (click)="issue()" [disabled]="busy()">Guardar corrección</button>
+      } @else if (mode() !== 'view') {
+        <button mat-flat-button color="primary" type="button" (click)="issue()" [disabled]="busy()">{{ busy() ? 'Guardando y verificando la emisión…' : 'Emitir acta' }}</button>
+      }
+    </footer>
+  </form>
+</div>

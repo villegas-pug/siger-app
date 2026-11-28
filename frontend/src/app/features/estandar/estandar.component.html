@@ -1,0 +1,160 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Perfilamiento Estándar</h1>
+      <p class="lead">Busque el código de vuelo y la fecha. Todos los campos azules son editables. Guarde avances por líneas listas; las pendientes quedan marcadas.</p>
+    </div>
+  </header>
+
+  @if (notice(); as n) {
+    <div class="notice" [class.ok]="n.tone === 'ok'" [class.error]="n.tone === 'error'" [class.warn]="n.tone === 'warn'" role="status">{{ n.text }}</div>
+  }
+
+  <section class="panel" aria-labelledby="flight-title">
+    <h2 id="flight-title">Vuelo</h2>
+    <p class="muted small">El código admite espacios (OB 126 equivale a OB126).</p>
+    <form class="flight-form" [formGroup]="flightForm" (ngSubmit)="search()" novalidate>
+      <mat-form-field appearance="outline"><mat-label>Código de vuelo</mat-label><input matInput formControlName="code" placeholder="OB126" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Fecha</mat-label><input matInput type="date" formControlName="date" /></mat-form-field>
+      <div class="actions">
+        <button mat-flat-button color="primary" type="submit" [disabled]="searching()">{{ searching() ? 'Buscando…' : 'Buscar pasajeros' }}</button>
+        <button mat-stroked-button type="button" (click)="save()" [disabled]="!rows().length || saving()">{{ saving() ? 'Guardando…' : editingBatchId() ? 'Guardar cambios' : 'Guardar carga' }}</button>
+      </div>
+    </form>
+    @if (flightLine()) { <p class="small">{{ flightLine() }}</p> }
+  </section>
+
+  <section class="kpis" aria-label="Resumen del vuelo">
+    <article class="panel kpi"><span class="kpi-label">Pasajeros</span><span class="kpi-value">{{ total() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Campos en rojo</span><span class="kpi-value red">{{ redCells() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Listos</span><span class="kpi-value ok">{{ ready() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label">Estado</span><span class="kpi-value small">{{ state() }}</span></article>
+  </section>
+
+  <section class="panel" aria-labelledby="pax-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="pax-title">Pasajeros del vuelo</h2>
+        <p>Cabeceras azules = identidad editable. Verdes = perfilamiento. <span class="strong">{{ saveHint() }}</span></p>
+      </div>
+    </div>
+
+    @if (!rows().length) {
+      <p class="empty">{{ meta() ? 'No hay pasajeros para mostrar.' : 'Busque un vuelo para ver sus pasajeros.' }}</p>
+    } @else if (viewport.isDesktop()) {
+      <div class="grid-wrap">
+        <table class="data grid">
+          <thead>
+            <tr>
+              @for (c of columns; track c.key) { <th [class.res]="c.group === 'perfilamiento'">{{ c.header }}</th> }
+              <th>Usuario</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track $index; let i = $index) {
+              <tr [class.ready]="r.errors.length === 0" [class.saved]="r.saved">
+                @for (c of columns; track c.key) {
+                  <td [class.bad]="hasError(r, c.key)">
+                    @if (c.editor === 'select') {
+                      <select class="cell" [attr.aria-label]="c.header" (change)="setValue(i, c.key, $any($event.target).value)">
+                        <option value="" [selected]="!r.fields[c.key]">Seleccione</option>
+                        @for (o of c.options ?? []; track o) { <option [value]="o" [selected]="r.fields[c.key] === o">{{ o }}</option> }
+                        @if (r.fields[c.key] && !(c.options ?? []).includes(r.fields[c.key])) { <option [value]="r.fields[c.key]" selected>{{ r.fields[c.key] }}</option> }
+                      </select>
+                    } @else {
+                      <input class="cell" [attr.aria-label]="c.header" [value]="r.fields[c.key]" [placeholder]="c.placeholder ?? ''" (input)="setValue(i, c.key, $any($event.target).value)" />
+                    }
+                  </td>
+                }
+                <td class="small">{{ r.savedBy || operator() }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="cards">
+        @for (r of rows(); track $index; let i = $index) {
+          <article class="card-row" [class.ready-card]="r.errors.length === 0">
+            <div class="card-title">
+              <span>{{ r.fields['apellidos_pax'] }}, {{ r.fields['nombre_pax'] }}</span>
+              <span class="pill {{ r.errors.length ? 'extreme' : 'low' }}">{{ r.errors.length ? r.errors.length + ' pendiente(s)' : 'Lista' }}</span>
+            </div>
+            <dl>
+              <dt>Documento</dt><dd [class.bad-text]="hasError(r, 'numero_documento')">{{ r.fields['tipo_documento'] }} {{ r.fields['numero_documento'] || '—' }}</dd>
+              <dt>Conclusión</dt><dd [class.bad-text]="hasError(r, 'conclusion_perfilamiento')">{{ r.fields['conclusion_perfilamiento'] || '—' }}</dd>
+              <dt>Acción</dt><dd [class.bad-text]="hasError(r, 'acciones_perfilamiento')">{{ r.fields['acciones_perfilamiento'] || '—' }}</dd>
+              <dt>Usuario</dt><dd>{{ r.savedBy || operator() }}</dd>
+            </dl>
+            <div class="card-actions"><button mat-stroked-button type="button" (click)="openRow(i)">Editar los 16 campos</button></div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="saved-title">
+    <h2 id="saved-title">Cargas de vuelo guardadas</h2>
+    <form class="filters" (ngSubmit)="searchSaved()" role="search">
+      <mat-form-field appearance="outline" class="q"><mat-label>Buscar</mat-label><input matInput [formControl]="savedQuery" placeholder="Buscar vuelo / usuario / fecha" /></mat-form-field>
+      <button mat-flat-button color="primary" type="submit">Buscar</button>
+      <button mat-stroked-button type="button" (click)="loadSaved()">Actualizar listado</button>
+    </form>
+
+    @if (savedError()) {
+      <div class="notice error" role="alert">{{ savedError() }} <button mat-button type="button" (click)="loadSaved()">Reintentar</button></div>
+    } @else if (saved(); as s) {
+      @if (!s.items.length) {
+        <p class="empty">Aún no hay cargas de vuelo guardadas.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Vuelo</th><th>Fecha</th><th class="num">Pasajeros</th><th class="num">Completas</th><th class="num">Pendientes</th><th>Estado</th><th>Usuario</th><th>Actualizado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              @for (b of s.items; track b.id) {
+                <tr>
+                  <td class="strong">{{ b.flightCode }}</td><td>{{ fmtDate(b.flightDate) }}</td>
+                  <td class="num">{{ b.importedRows }}</td><td class="num">{{ b.withConclusion }}</td><td class="num">{{ b.withoutConclusion }}</td>
+                  <td><span class="pill {{ statusClass(b.status) }}">{{ b.status }}</span></td>
+                  <td>{{ b.importedBy }}</td><td class="nowrap">{{ fmtDateTime(b.updatedAt) }}</td>
+                  <td class="nowrap">
+                    <button mat-button type="button" (click)="openReview(b)">Revisar</button>
+                    <button mat-button type="button" (click)="editBatch(b)">{{ b.withoutConclusion ? 'Continuar edición' : 'Editar' }}</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="s.page" [pages]="s.pages" [total]="s.total" [pageSize]="s.pageSize" (pageChange)="goSaved($event)" />
+      }
+    } @else {
+      <div class="skeleton skel"></div>
+    }
+  </section>
+
+  @if (review(); as rv) {
+    <section class="panel" aria-labelledby="review-title">
+      <div class="panel-head">
+        <div><h2 id="review-title">Revisión · {{ rv.batch.flightCode }} · {{ fmtDate(rv.batch.flightDate) }}</h2><p>{{ rv.rows.length }} pasajeros · estado {{ rv.batch.status }} · {{ rv.batch.importedBy }}</p></div>
+        <button mat-button type="button" (click)="review.set(null)">Cerrar revisión</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data review">
+          <thead><tr><th>Pasajero</th><th>Documento</th><th>Nacionalidad</th><th>Conclusión</th><th>Acción</th></tr></thead>
+          <tbody>
+            @for (r of rv.rows; track $index) {
+              <tr>
+                <td>{{ r.fields['apellidos_pax'] }}, {{ r.fields['nombre_pax'] }}</td>
+                <td [class.warn-cell]="hasError(r, 'numero_documento')">{{ r.fields['tipo_documento'] }} {{ r.fields['numero_documento'] || '—' }}</td>
+                <td>{{ r.fields['nacionalidad'] }}</td>
+                <td [class.warn-cell]="hasError(r, 'conclusion_perfilamiento')">{{ r.fields['conclusion_perfilamiento'] || 'SIN DATO' }}</td>
+                <td [class.warn-cell]="hasError(r, 'acciones_perfilamiento')">{{ r.fields['acciones_perfilamiento'] || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

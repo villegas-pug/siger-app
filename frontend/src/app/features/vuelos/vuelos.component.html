@@ -1,0 +1,109 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Centro de Control de Vuelos</h1>
+      <p class="lead">
+        @if (result(); as r) {
+          {{ nf(r.total) }} vuelos · 50 por página
+          @if (!applied()['q']) { · del {{ fmtDate(period.from()) }} al {{ fmtDate(period.to()) }}, ambos días incluidos }
+        } @else if (error()) { Listado no disponible. } @else { Cargando vuelos… }
+      </p>
+    </div>
+  </header>
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Filtros de vuelos">
+    <mat-form-field appearance="outline" class="q">
+      <mat-label>Buscar</mat-label>
+      <input matInput formControlName="q" placeholder="Buscar vuelo, aerolínea o ruta..." />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Origen IATA</mat-label>
+      <input matInput formControlName="origin" maxlength="4" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Destino IATA</mat-label>
+      <input matInput formControlName="destination" maxlength="4" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Aerolínea / carrier</mat-label>
+      <input matInput formControlName="airline" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Estado</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="">Todos los estados</mat-option>
+        <mat-option value="PROGRAMADO">Programado</mat-option>
+        <mat-option value="EN OPERACIÓN">En operación</mat-option>
+        <mat-option value="COMPLETADO">Completado</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Operación</mat-label>
+      <mat-select formControlName="operation">
+        <mat-option value="">Toda operación</mat-option>
+        <mat-option value="LLEGADA">Llegada</mat-option>
+        <mat-option value="SALIDA">Salida</mat-option>
+        <mat-option value="TRANSITO">Tránsito</mat-option>
+        <mat-option value="OTRO">Otro</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Riesgo</mat-label>
+      <mat-select formControlName="risk">
+        <mat-option value="">Todo riesgo</mat-option>
+        <mat-option value="EXTREMO">Extremo</mat-option>
+        <mat-option value="ALTO">Alto</mat-option>
+        <mat-option value="MEDIO">Medio</mat-option>
+        <mat-option value="BAJO">Bajo</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit">Filtrar</button>
+      @if (activeFilters()) {
+        <button mat-stroked-button type="button" (click)="clear()">Limpiar</button>
+      }
+    </div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">
+        {{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (loading() && !result()) {
+      <div class="skeleton skel"></div>
+    } @else if (result(); as r) {
+      @if (!r.items.length) {
+        <p class="empty">No se encontraron vuelos que coincidan con la búsqueda.</p>
+      } @else {
+        <div class="table-wrap" [class.dim]="loading()">
+          <table class="data">
+            <thead>
+              <tr>
+                <th class="num">#</th><th [appSort]="'code'" [sort]="sort">Vuelo</th><th [appSort]="'airline'" [sort]="sort">Aerolínea</th><th [appSort]="'origin'" [sort]="sort">Origen</th><th [appSort]="'destination'" [sort]="sort">Destino</th>
+                <th [appSort]="'departure'" [sort]="sort">Fecha salida</th><th [appSort]="'arrival'" [sort]="sort">Fecha llegada</th><th [appSort]="'operation'" [sort]="sort">Operación</th><th class="num" [appSort]="'pax'" [sort]="sort">Pasajeros</th><th [appSort]="'risk'" [sort]="sort">Riesgo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of rows(); track f.id; let i = $index) {
+                <tr class="clickable" tabindex="0" role="button" [attr.aria-label]="'Ver detalle del vuelo ' + f.flightCode" (click)="openDetail(f)" (keydown.enter)="openDetail(f)">
+                  <td class="num muted">{{ rowIndex(i) }}</td>
+                  <td class="strong">{{ f.flightCode }}</td>
+                  <td>{{ f.airline }}</td>
+                  <td>{{ f.originCode }}<span class="small muted"> {{ f.originCity }}</span></td>
+                  <td>{{ f.destinationCode }}<span class="small muted"> {{ f.destinationCity }}</span></td>
+                  <td>{{ fmtDateTime(f.departureTime) }}</td>
+                  <td>{{ fmtDateTime(f.arrivalTime) }}</td>
+                  <td>{{ f.operationType }}</td>
+                  <td class="num">{{ f.passengerCount }}</td>
+                  <td><span class="pill {{ riskClass(f.riskLevel) }}">{{ f.riskLevel }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="r.page" [pages]="r.pages" [total]="r.total" [pageSize]="r.pageSize" (pageChange)="goPage($event)" />
+      }
+    }
+  </section>
+</div>

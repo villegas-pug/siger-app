@@ -1,0 +1,70 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Bitácora de auditoría</h1>
+      <p class="lead">Trazabilidad de consultas, registros, ediciones y accesos. Visible solo para el perfil Administrador.</p>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="exportCsv()">Exportar CSV</button>
+    </div>
+  </header>
+
+  @if (data(); as d) {
+    <div class="kpis">
+      <article class="panel kpi"><span class="kpi-label">Eventos filtrados</span><span class="kpi-value">{{ d.counters.filtered }}</span></article>
+      <article class="panel kpi"><span class="kpi-label">Hoy</span><span class="kpi-value">{{ d.counters.today }}</span></article>
+      <article class="panel kpi"><span class="kpi-label">Accesos fallidos hoy</span><span class="kpi-value">{{ d.counters.failedToday }}</span></article>
+      <article class="panel kpi"><span class="kpi-label">Accesos denegados hoy</span><span class="kpi-value">{{ d.counters.deniedToday }}</span></article>
+    </div>
+  }
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Filtros de bitácora">
+    <mat-form-field appearance="outline" class="q"><mat-label>Buscar</mat-label><input matInput formControlName="q" placeholder="Pasajero, acta, documento, ruta o IP" /></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Usuario</mat-label><input matInput formControlName="usuario" /></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Acción</mat-label>
+      <mat-select formControlName="action"><mat-option value="">Toda acción</mat-option>@for (a of actions; track a) { <mat-option [value]="a">{{ a }}</mat-option> }</mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Módulo</mat-label>
+      <mat-select formControlName="module"><mat-option value="">Todo módulo</mat-option>@for (m of modules; track m.key) { <mat-option [value]="m.key">{{ m.label }}</mat-option> }</mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Desde</mat-label><input matInput type="date" formControlName="desde" /></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Hasta</mat-label><input matInput type="date" formControlName="hasta" /></mat-form-field>
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit">Filtrar</button>
+      <button mat-stroked-button type="button" (click)="clear()">Limpiar</button>
+    </div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button></div>
+    } @else if (data(); as d) {
+      @if (!d.items.length) {
+        <p class="empty">Aún no hay eventos con este filtro. La bitácora se llena con la actividad de los usuarios.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th [appSort]="'date'" [sort]="sort">Fecha y hora</th><th [appSort]="'user'" [sort]="sort">Usuario</th><th [appSort]="'role'" [sort]="sort">Perfil</th><th [appSort]="'action'" [sort]="sort">Acción</th><th [appSort]="'module'" [sort]="sort">Módulo</th><th [appSort]="'summary'" [sort]="sort">Qué hizo</th><th [appSort]="'target'" [sort]="sort">Registro / criterio</th><th [appSort]="'ip'" [sort]="sort">IP</th></tr></thead>
+            <tbody>
+              @for (e of rows(); track trackEvent($index, e)) {
+                <tr>
+                  <td class="nowrap">{{ fmtDateTime(e.createdAt) }}</td>
+                  <td>{{ e.actorName || e.actorUsername || '—' }}<br /><span class="small muted">{{ e.actorUsername }}</span></td>
+                  <td>{{ e.extra['perfil'] ?? e.actorRole }}</td>
+                  <td><span class="pill {{ actionClass(e.action) }}">{{ e.action }}</span></td>
+                  <td>{{ e.module }}</td>
+                  <td>{{ e.summary }}<br /><span class="small muted">{{ e.method }} {{ e.path }}</span></td>
+                  <td>{{ e.targetLabel || e.queryText || '—' }}</td>
+                  <td class="nowrap">{{ e.ipAddress }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
+      }
+    } @else {
+      <div class="skeleton skel"></div>
+    }
+  </section>
+</div>

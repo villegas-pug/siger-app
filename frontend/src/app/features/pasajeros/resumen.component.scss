@@ -1,0 +1,29 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spacer { flex: 1 1 auto; }
+.hero { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--navy2); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-brand); font-weight: 700; font-size: 1.3rem; flex: 0 0 auto; }
+.hero-main { flex: 1 1 260px; min-width: 0; }
+.hero h1 { font-size: 1.3rem; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { background: #eef2f7; border-radius: 999px; padding: 3px 10px; font-size: 0.8rem; color: #334155; }
+.route { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+@media (max-width: 599.98px) { .route { text-align: left; } }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 899.98px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { display: flex; flex-direction: column; gap: 4px; }
+.kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.kpi-value { font-family: var(--font-brand); font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+.kpi-value.extreme { color: #991b1b; }
+.kpi-value.high { color: #c2410c; }
+.kpi-value.medium { color: #a16207; }
+.kpi-value.low { color: #15803d; }
+.bar { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #f4b400, #dc2626); }
+.bar.big { height: 12px; margin-bottom: 10px; }
+.note { color: var(--muted); margin: -4px 0 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; font: inherit; color: var(--navy); }
+.tabs button.active { background: var(--navy2); color: #fff; border-color: var(--navy2); }
+.factors { display: flex; flex-wrap: wrap; gap: 6px; }
+.grid-span { grid-column: 1 / -1; }
+.skel { height: 300px; }

@@ -1,0 +1,637 @@
+{
+ "escritorio": {
+  "columns": [
+   {
+    "key": "nro",
+    "header": "N°",
+    "subheader": "Colocar ítem"
+   },
+   {
+    "key": "perfilamiento_escritorio",
+    "header": "Perfilamiento de Escritorio",
+    "subheader": "Debe indicarse el tipo de perfilamiento (perfilamiento marítimo, perfilamiento aéreo, perfilamiento de otras fuentes)"
+   },
+   {
+    "key": "fuente_documento_origen",
+    "header": "Fuente del documento de origen",
+    "subheader": "Indicar la entidad/institución que genera la información"
+   },
+   {
+    "key": "nro_documento_origen",
+    "header": "N° de documento de origen",
+    "subheader": "Indicar el tipo y N° del documento de origen,para el caso del perfilamiento de otras fuentes"
+   },
+   {
+    "key": "fecha_hora_arribo_salida",
+    "header": "Fecha y hora de arribo o salida del vuelo/nave o",
+    "subheader": "Indicar la fecha y hora del arribo o salida del vuelo. No aplicable para el perfilamiento de otras fuentes."
+   },
+   {
+    "key": "llegadas_salidas",
+    "header": "Llegadas / Salidas",
+    "subheader": "Indicar si corresponde a una acción de Llegadas o Salidas. No aplicable para el perfilamiento de otras fuentes."
+   },
+   {
+    "key": "empresa_transporte",
+    "header": "Empresa de transporte internacional",
+    "subheader": "Indicar el nombre de la empresa de transporte internacional"
+   },
+   {
+    "key": "imo_vuelo",
+    "header": "N° IMO de la Nave/N° de Vuelo",
+    "subheader": "Indicar el código que se señala en el sistema VUCE (en el caso de perfilamiento marítimo)/ Indicar el N° de vuelo"
+   },
+   {
+    "key": "procedencia_destino",
+    "header": "Procedencia/Destino",
+    "subheader": "Indicar la ciudad de destino/procedencia"
+   },
+   {
+    "key": "apellido1",
+    "header": "Apellido 1",
+    "subheader": "Colocar el primer apellido de la persona"
+   },
+   {
+    "key": "apellido2",
+    "header": "Apellido 2",
+    "subheader": "Colocar el segundo apellido de la persona"
+   },
+   {
+    "key": "nombres",
+    "header": "Nombres",
+    "subheader": "Colocar los nombres completos de la persona"
+   },
+   {
+    "key": "fecha_nacimiento",
+    "header": "Fecha de Nacimiento",
+    "subheader": "Colocar la fecha de nacimiento de la persona"
+   },
+   {
+    "key": "edad",
+    "header": "Edad",
+    "subheader": "Consignar la edad que posee la persona perfilada (Fecha de analisis - Fecha de Nacimiento)"
+   },
+   {
+    "key": "sexo",
+    "header": "Sexo",
+    "subheader": "Colocar el sexo de la persona"
+   },
+   {
+    "key": "tipo_documento",
+    "header": "Tipo de Documento",
+    "subheader": "Colocar el tipo de documento de la persona"
+   },
+   {
+    "key": "numero_documento",
+    "header": "Número de documento",
+    "subheader": "Colocar el número de documento  de la persona"
+   },
+   {
+    "key": "nacionalidad1",
+    "header": "Nacionalidad 1",
+    "subheader": "Colocar la nacionalidad de la persona"
+   },
+   {
+    "key": "nacionalidad2",
+    "header": "Nacionalidad 2",
+    "subheader": "Colocar la nacionalidad de la persona"
+   },
+   {
+    "key": "tipo_viajero",
+    "header": "Tipo de Viajero (Tripulante/ Pasajero)",
+    "subheader": "Colocar el tipo de viajero (no es aplicable para el perfilamiento de otras fuente)"
+   },
+   {
+    "key": "fecha_compra_pasaje",
+    "header": "Fecha de compra del pasaje",
+    "subheader": "Indicar la fecha de compra del pasaje indicado en el ATSG"
+   },
+   {
+    "key": "nro_asiento_atsg",
+    "header": "N° Asiento según ATSG",
+    "subheader": "Colocar el número de asiento. Aplicable para el perfilamiento aéreo"
+   },
+   {
+    "key": "cantidad_equipaje_atsg",
+    "header": "Cantidad de equipaje según ATSG",
+    "subheader": "Indicar el número de equipajes registrados en el ATSG"
+   },
+   {
+    "key": "nro_telefono",
+    "header": "N° de Teléfono",
+    "subheader": "Indicar el número telefonico registrado en el ATSG"
+   },
+   {
+    "key": "correo_electronico",
+    "header": "Correo electronico",
+    "subheader": "Indicar el correo electrónico registrado en el ATSG"
+   },
+   {
+    "key": "nro_hits",
+    "header": "N° de Hits registrados",
+    "subheader": "Indicar el número de Hits visualizados en el ATSG"
+   },
+   {
+    "key": "codigo_reserva_atsg",
+    "header": "Codigo de reserva según ATSG",
+    "subheader": "Indicar el código de reserva señalado en el ATSG"
+   },
+   {
+    "key": "fecha_siguiente_viaje_atsg",
+    "header": "Fecha siguiente viaje programada según ATSG",
+    "subheader": "Indicar la fecha siguiente de viaje programada según ATSG"
+   },
+   {
+    "key": "pasajero_vinculado_atsg",
+    "header": "Apellidos y nombres del pasajero/tripulante vinculado según ATSG",
+    "subheader": "Colocar los apellidos y nombres del pasajero/tripulante vinculado según ATSG"
+   },
+   {
+    "key": "nacionalidad_vinculado_atsg",
+    "header": "Nacionalidad del pasajero / tripulante vinculado según ATSG",
+    "subheader": "Colocar la nacionliada del pasajero/tripulante indicado según ATSG"
+   },
+   {
+    "key": "tipo_alerta_migratoria",
+    "header": "Tipo Alerta migratoria registrada",
+    "subheader": "Indicar si la alerta migratoria es INFORMATIVA / RESTRICTIVA"
+   },
+   {
+    "key": "descripcion_alerta_migratoria",
+    "header": "Descripción de la alerta migratoria",
+    "subheader": "Colocar el motivo de la alerta migratoria"
+   },
+   {
+    "key": "nro_movimientos_migratorios",
+    "header": "N° de movimientos migratorios",
+    "subheader": "Indicar el número de movimientos migratorios"
+   },
+   {
+    "key": "tipo_movimiento_migratorio",
+    "header": "Tipo de movimiento migratorio registro (Entrada/Salida)",
+    "subheader": "Indicar si es \"Entrada\"  o \"Salida\""
+   },
+   {
+    "key": "fecha_movimiento_migratorio",
+    "header": "Fecha Movimiento Migratorio",
+    "subheader": "Colocar fecha de registro de entrada o salida"
+   },
+   {
+    "key": "calidad_migratoria_control",
+    "header": "Calidad migratoria registrada en el control migratorio",
+    "subheader": "Colocar calidad migratoria registrada en el proceso de control migratorio"
+   },
+   {
+    "key": "dependencia",
+    "header": "Dependencia",
+    "subheader": "Colocar el nombre del puesto de control donde se registra la entrada o salida"
+   },
+   {
+    "key": "calidad_migratoria_inmigracion",
+    "header": "Calidad migratoria registrada en la base de datos de inmigración",
+    "subheader": "Colocar calidad migratoria según registro"
+   },
+   {
+    "key": "fecha_vigencia_permanencia",
+    "header": "Fecha de vigencia de la permanencia /residencia",
+    "subheader": "Indicar la fecha de vigencia de la permanencia / residencia"
+   },
+   {
+    "key": "nro_carne_extranjeria",
+    "header": "N° de Carné de Extranjería",
+    "subheader": "Indicar el número de CE en caso que la persona extranjera posea"
+   },
+   {
+    "key": "tipo_fuentes_abiertas",
+    "header": "Tipo de fuentes abiertas",
+    "subheader": "Seleccionar el tipo de fuente abierta. En caso sea más de una debe elegir la opción \"Varios\""
+   },
+   {
+    "key": "detalle_fuentes_abiertas",
+    "header": "Detalle de información de las fuentes abiertas",
+    "subheader": "Indicar la información identificada"
+   },
+   {
+    "key": "perfilado_sala_anterior",
+    "header": "Fue perfilado en Sala con anterioridad",
+    "subheader": "Indicar SÍ/ NO"
+   },
+   {
+    "key": "fecha_perfilamiento_sala",
+    "header": "Fecha del perfilamiento en Sala realizado",
+    "subheader": "Indicar la fecha en la que se realizó el perfilamiento en Sala."
+   },
+   {
+    "key": "resultado_perfilamiento_sala",
+    "header": "Resultado obtenido del perfilamiento en sala",
+    "subheader": "Indicar el resultado obtenido en el perfilamiento en Sala"
+   },
+   {
+    "key": "region_hecho",
+    "header": "Región donde se efectuó el hecho",
+    "subheader": "Indicar la región donde se efetuó el hecho"
+   },
+   {
+    "key": "distrito_hecho",
+    "header": "Distrito donde se efectuó el hecho",
+    "subheader": "Indicar el distro donde se efectuó el hecho"
+   },
+   {
+    "key": "fecha_analisis",
+    "header": "Fecha de análisis",
+    "subheader": "Fecha en la cual se realiza el análisis"
+   },
+   {
+    "key": "resultado_escritorio",
+    "header": "Resultado del perfilamiento de escritorio",
+    "subheader": "Indicar el nivel de riesgo (Alto / Medio/ Sin riesgo)"
+   },
+   {
+    "key": "accion_recomendada",
+    "header": "Acción recomendada",
+    "subheader": "Detallar la acción (es) recomendadas"
+   },
+   {
+    "key": "respuesta",
+    "header": "Respuesta",
+    "subheader": "Indicar la respuesta obtenida en virtud a la acción recomendada"
+   },
+   {
+    "key": "servidor_perfilamiento",
+    "header": "SERVIDOR QUE REALIZA EL PERFILAMIENTO",
+    "subheader": "PONER INICIALES DE NOMBRE DL OPERADOR"
+   },
+   {
+    "key": "detalle_errores",
+    "header": "Detalle de errores identificados",
+    "subheader": "Detalle de errores identificados\nCampo llenado por el Coordinador o quien haga sus veces"
+   }
+  ],
+  "aliases": {
+   "N°": "nro",
+   "Nº": "nro",
+   "NO": "nro",
+   "N": "nro",
+   "ITEM": "nro",
+   "PERFILAMIENTO DE ESCRITORIO": "perfilamiento_escritorio",
+   "FUENTE DEL DOCUMENTO DE ORIGEN": "fuente_documento_origen",
+   "N° DE DOCUMENTO DE ORIGEN": "nro_documento_origen",
+   "Nº DE DOCUMENTO DE ORIGEN": "nro_documento_origen",
+   "FECHA Y HORA DE ARRIBO O SALIDA DEL VUELO/NAVE O": "fecha_hora_arribo_salida",
+   "FECHA Y HORA DE ARRIBO O SALIDA DEL VUELO/NAVE": "fecha_hora_arribo_salida",
+   "LLEGADAS / SALIDAS": "llegadas_salidas",
+   "EMPRESA DE TRANSPORTE INTERNACIONAL": "empresa_transporte",
+   "N° IMO DE LA NAVE/N° DE VUELO": "imo_vuelo",
+   "Nº IMO DE LA NAVE/Nº DE VUELO": "imo_vuelo",
+   "PROCEDENCIA/DESTINO": "procedencia_destino",
+   "APELLIDO 1": "apellido1",
+   "APELLIDO 2": "apellido2",
+   "NOMBRES": "nombres",
+   "NOMBRE": "nombres",
+   "FECHA DE NACIMIENTO": "fecha_nacimiento",
+   "EDAD": "edad",
+   "SEXO": "sexo",
+   "TIPO DE DOCUMENTO": "tipo_documento",
+   "NÚMERO DE DOCUMENTO": "numero_documento",
+   "NUMERO DE DOCUMENTO": "numero_documento",
+   "NACIONALIDAD 1": "nacionalidad1",
+   "NACIONALIDAD": "nacionalidad1",
+   "NACIONALIDAD 2": "nacionalidad2",
+   "TIPO DE VIAJERO (TRIPULANTE/ PASAJERO)": "tipo_viajero",
+   "TIPO DE VIAJERO\n(TRIPULANTE/ PASAJERO)": "tipo_viajero",
+   "FECHA DE COMPRA DEL PASAJE": "fecha_compra_pasaje",
+   "N° ASIENTO SEGÚN ATSG": "nro_asiento_atsg",
+   "Nº ASIENTO SEGÚN ATSG": "nro_asiento_atsg",
+   "CANTIDAD DE EQUIPAJE SEGÚN ATSG": "cantidad_equipaje_atsg",
+   "N° DE TELÉFONO": "nro_telefono",
+   "Nº DE TELÉFONO": "nro_telefono",
+   "N° DE TELEFONO": "nro_telefono",
+   "CORREO ELECTRONICO": "correo_electronico",
+   "CORREO ELECTRÓNICO": "correo_electronico",
+   "N° DE HITS REGISTRADOS": "nro_hits",
+   "Nº DE HITS REGISTRADOS": "nro_hits",
+   "CODIGO DE RESERVA SEGÚN ATSG": "codigo_reserva_atsg",
+   "CÓDIGO DE RESERVA SEGÚN ATSG": "codigo_reserva_atsg",
+   "FECHA SIGUIENTE VIAJE PROGRAMADA SEGÚN ATSG": "fecha_siguiente_viaje_atsg",
+   "APELLIDOS Y NOMBRES DEL PASAJERO/TRIPULANTE VINCULADO SEGÚN ATSG": "pasajero_vinculado_atsg",
+   "NACIONALIDAD DEL PASAJERO / TRIPULANTE VINCULADO SEGÚN ATSG": "nacionalidad_vinculado_atsg",
+   "TIPO ALERTA MIGRATORIA REGISTRADA": "tipo_alerta_migratoria",
+   "DESCRIPCIÓN DE LA ALERTA MIGRATORIA": "descripcion_alerta_migratoria",
+   "DESCRIPCION DE LA ALERTA MIGRATORIA": "descripcion_alerta_migratoria",
+   "N° DE MOVIMIENTOS MIGRATORIOS": "nro_movimientos_migratorios",
+   "Nº DE MOVIMIENTOS MIGRATORIOS": "nro_movimientos_migratorios",
+   "TIPO DE MOVIMIENTO MIGRATORIO REGISTRO (ENTRADA/SALIDA)": "tipo_movimiento_migratorio",
+   "FECHA MOVIMIENTO MIGRATORIO": "fecha_movimiento_migratorio",
+   "CALIDAD MIGRATORIA REGISTRADA EN EL CONTROL MIGRATORIO": "calidad_migratoria_control",
+   "DEPENDENCIA": "dependencia",
+   "CALIDAD MIGRATORIA REGISTRADA EN LA BASE DE DATOS DE INMIGRACIÓN": "calidad_migratoria_inmigracion",
+   "CALIDAD MIGRATORIA REGISTRADA EN LA BASE DE DATOS DE INMIGRACION": "calidad_migratoria_inmigracion",
+   "FECHA DE VIGENCIA DE LA PERMANENCIA /RESIDENCIA": "fecha_vigencia_permanencia",
+   "FECHA DE VIGENCIA DE LA PERMANENCIA / RESIDENCIA": "fecha_vigencia_permanencia",
+   "N° DE CARNÉ DE EXTRANJERÍA": "nro_carne_extranjeria",
+   "Nº DE CARNÉ DE EXTRANJERÍA": "nro_carne_extranjeria",
+   "N° DE CARNE DE EXTRANJERIA": "nro_carne_extranjeria",
+   "TIPO DE FUENTES ABIERTAS": "tipo_fuentes_abiertas",
+   "DETALLE DE INFORMACIÓN DE LAS FUENTES ABIERTAS": "detalle_fuentes_abiertas",
+   "DETALLE DE INFORMACION DE LAS FUENTES ABIERTAS": "detalle_fuentes_abiertas",
+   "FUE PERFILADO EN SALA CON ANTERIORIDAD": "perfilado_sala_anterior",
+   "FECHA DEL PERFILAMIENTO EN SALA REALIZADO": "fecha_perfilamiento_sala",
+   "RESULTADO OBTENIDO DEL PERFILAMIENTO EN SALA": "resultado_perfilamiento_sala",
+   "REGIÓN DONDE SE EFECTUÓ EL HECHO": "region_hecho",
+   "REGION DONDE SE EFECTUO EL HECHO": "region_hecho",
+   "DISTRITO DONDE SE EFECTUÓ EL HECHO": "distrito_hecho",
+   "DISTRITO DONDE SE EFECTUO EL HECHO": "distrito_hecho",
+   "FECHA DE ANÁLISIS": "fecha_analisis",
+   "FECHA DE ANALISIS": "fecha_analisis",
+   "RESULTADO DEL PERFILAMIENTO DE ESCRITORIO": "resultado_escritorio",
+   "ACCIÓN RECOMENDADA": "accion_recomendada",
+   "ACCION RECOMENDADA": "accion_recomendada",
+   "RESPUESTA": "respuesta",
+   "SERVIDOR QUE REALIZA EL PERFILAMIENTO": "servidor_perfilamiento",
+   "DETALLE DE ERRORES IDENTIFICADOS": "detalle_errores"
+  }
+ },
+ "estandar": {
+  "COLUMN_META": [
+   {
+    "key": "fecha_hora",
+    "header": "fecha_hora"
+   },
+   {
+    "key": "codigo_acta",
+    "header": "codigo_acta"
+   },
+   {
+    "key": "link_acta",
+    "header": "link_acta"
+   },
+   {
+    "key": "area_perfilamiento",
+    "header": "area_perfilamiento"
+   },
+   {
+    "key": "responsable",
+    "header": "responsable"
+   },
+   {
+    "key": "vuelo_codnum",
+    "header": "vuelo_codnum"
+   },
+   {
+    "key": "tipo_pax",
+    "header": "tipo_pax"
+   },
+   {
+    "key": "nombre_pax",
+    "header": "nombre pax"
+   },
+   {
+    "key": "apellidos_pax",
+    "header": "apellidos pax"
+   },
+   {
+    "key": "sexo",
+    "header": "sexo"
+   },
+   {
+    "key": "tipo_documento",
+    "header": "tipo documento"
+   },
+   {
+    "key": "numero_documento",
+    "header": "numero documento"
+   },
+   {
+    "key": "nacionalidad",
+    "header": "nacionalidad"
+   },
+   {
+    "key": "motivo_riesgo",
+    "header": "motivo de riesgo"
+   },
+   {
+    "key": "conclusion_perfilamiento",
+    "header": "conclusion perfilamiento"
+   },
+   {
+    "key": "acciones_perfilamiento",
+    "header": "ACCIONES_PERFILAMIENTO"
+   }
+  ],
+  "FIELD_BY_LABEL": {
+   "FECHA_HORA": "fecha_hora",
+   "CODIGO_ACTA": "codigo_acta",
+   "LINK_ACTA": "link_acta",
+   "AREA_PERFILAMIENTO": "area_perfilamiento",
+   "RESPONSABLE": "responsable",
+   "VUELO_CODNUM": "vuelo_codnum",
+   "TIPO_PAX": "tipo_pax",
+   "NOMBRE PAX": "nombre_pax",
+   "APELLIDOS PAX": "apellidos_pax",
+   "SEXO": "sexo",
+   "TIPO DOCUMENTO": "tipo_documento",
+   "NUMERO DOCUMENTO": "numero_documento",
+   "NACIONALIDAD": "nacionalidad",
+   "MOTIVO DE RIESGO": "motivo_riesgo",
+   "CONCLUSION PERFILAMIENTO": "conclusion_perfilamiento",
+   "ACCIONES_PERFILAMIENTO": "acciones_perfilamiento"
+  },
+  "FIELD_KEYS": [
+   "fecha_hora",
+   "codigo_acta",
+   "link_acta",
+   "area_perfilamiento",
+   "responsable",
+   "vuelo_codnum",
+   "tipo_pax",
+   "nombre_pax",
+   "apellidos_pax",
+   "sexo",
+   "tipo_documento",
+   "numero_documento",
+   "nacionalidad",
+   "motivo_riesgo",
+   "conclusion_perfilamiento",
+   "acciones_perfilamiento"
+  ],
+  "FORMAT_COLUMNS": [
+   [
+    "fecha_hora",
+    "fecha_hora"
+   ],
+   [
+    "codigo_acta",
+    "codigo_acta"
+   ],
+   [
+    "link_acta",
+    "link_acta"
+   ],
+   [
+    "area_perfilamiento",
+    "area_perfilamiento"
+   ],
+   [
+    "responsable",
+    "responsable"
+   ],
+   [
+    "vuelo_codnum",
+    "vuelo_codnum"
+   ],
+   [
+    "tipo_pax",
+    "tipo_pax"
+   ],
+   [
+    "nombre_pax",
+    "nombre pax"
+   ],
+   [
+    "apellidos_pax",
+    "apellidos pax"
+   ],
+   [
+    "sexo",
+    "sexo"
+   ],
+   [
+    "tipo_documento",
+    "tipo documento"
+   ],
+   [
+    "numero_documento",
+    "numero documento"
+   ],
+   [
+    "nacionalidad",
+    "nacionalidad"
+   ],
+   [
+    "motivo_riesgo",
+    "motivo de riesgo"
+   ],
+   [
+    "conclusion_perfilamiento",
+    "conclusion perfilamiento"
+   ],
+   [
+    "acciones_perfilamiento",
+    "ACCIONES_PERFILAMIENTO"
+   ]
+  ],
+  "FRONT_HEADERS": [
+   "fecha_hora",
+   "codigo_acta",
+   "link_acta",
+   "area_perfilamiento",
+   "responsable",
+   "vuelo_codnum",
+   "tipo_pax",
+   "nombre pax",
+   "apellidos pax",
+   "sexo",
+   "tipo documento",
+   "numero documento",
+   "nacionalidad",
+   "motivo de riesgo",
+   "conclusion perfilamiento",
+   "ACCIONES_PERFILAMIENTO"
+  ],
+  "HEADER_ALIASES": {
+   "FECHA_HORA": "fecha_hora",
+   "FECHA HORA": "fecha_hora",
+   "FECHA Y HORA": "fecha_hora",
+   "FECHA": "fecha_hora",
+   "CODIGO_ACTA": "codigo_acta",
+   "CODIGO ACTA": "codigo_acta",
+   "CÓDIGO ACTA": "codigo_acta",
+   "CÓDIGO_ACTA": "codigo_acta",
+   "CODIGO DE ACTA": "codigo_acta",
+   "LINK_ACTA": "link_acta",
+   "LINK ACTA": "link_acta",
+   "LINK DEL ACTA": "link_acta",
+   "ENLACE ACTA": "link_acta",
+   "AREA_PERFILAMIENTO": "area_perfilamiento",
+   "AREA PERFILAMIENTO": "area_perfilamiento",
+   "ÁREA PERFILAMIENTO": "area_perfilamiento",
+   "ÁREA DE PERFILAMIENTO": "area_perfilamiento",
+   "AREA DE PERFILAMIENTO": "area_perfilamiento",
+   "RESPONSABLE": "responsable",
+   "VUELO_CODNUM": "vuelo_codnum",
+   "VUELO CODNUM": "vuelo_codnum",
+   "VUELO": "vuelo_codnum",
+   "CODIGO VUELO": "vuelo_codnum",
+   "CÓDIGO VUELO": "vuelo_codnum",
+   "NRO VUELO": "vuelo_codnum",
+   "NÚMERO DE VUELO": "vuelo_codnum",
+   "TIPO_PAX": "tipo_pax",
+   "TIPO PAX": "tipo_pax",
+   "TIPO DE PAX": "tipo_pax",
+   "TIPO DE PASAJERO": "tipo_pax",
+   "TIPO PASAJERO": "tipo_pax",
+   "NOMBRE PAX": "nombre_pax",
+   "NOMBRE_PAX": "nombre_pax",
+   "NOMBRES PAX": "nombre_pax",
+   "NOMBRE": "nombre_pax",
+   "NOMBRES": "nombre_pax",
+   "APELLIDOS PAX": "apellidos_pax",
+   "APELLIDOS_PAX": "apellidos_pax",
+   "APELLIDO PAX": "apellidos_pax",
+   "APELLIDOS": "apellidos_pax",
+   "SEXO": "sexo",
+   "TIPO DOCUMENTO": "tipo_documento",
+   "TIPO_DOCUMENTO": "tipo_documento",
+   "TIPO DE DOCUMENTO": "tipo_documento",
+   "NUMERO DOCUMENTO": "numero_documento",
+   "NUMERO_DOCUMENTO": "numero_documento",
+   "NÚMERO DOCUMENTO": "numero_documento",
+   "NÚMERO DE DOCUMENTO": "numero_documento",
+   "NRO DOCUMENTO": "numero_documento",
+   "N° DOCUMENTO": "numero_documento",
+   "NACIONALIDAD": "nacionalidad",
+   "MOTIVO DE RIESGO": "motivo_riesgo",
+   "MOTIVO_DE_RIESGO": "motivo_riesgo",
+   "MOTIVO RIESGO": "motivo_riesgo",
+   "CONCLUSION PERFILAMIENTO": "conclusion_perfilamiento",
+   "CONCLUSIÓN PERFILAMIENTO": "conclusion_perfilamiento",
+   "CONCLUSION_PERFILAMIENTO": "conclusion_perfilamiento",
+   "CONCLUSIÓN DE PERFILAMIENTO": "conclusion_perfilamiento",
+   "CONCLUSION DE PERFILAMIENTO": "conclusion_perfilamiento",
+   "ACCIONES_PERFILAMIENTO": "acciones_perfilamiento",
+   "ACCIONES PERFILAMIENTO": "acciones_perfilamiento",
+   "ACCIONES DE PERFILAMIENTO": "acciones_perfilamiento",
+   "ACCION PERFILAMIENTO": "acciones_perfilamiento",
+   "ACCIÓN DE PERFILAMIENTO": "acciones_perfilamiento"
+  },
+  "LABEL_BY_FIELD": {
+   "fecha_hora": "fecha_hora",
+   "codigo_acta": "codigo_acta",
+   "link_acta": "link_acta",
+   "area_perfilamiento": "area_perfilamiento",
+   "responsable": "responsable",
+   "vuelo_codnum": "vuelo_codnum",
+   "tipo_pax": "tipo_pax",
+   "nombre_pax": "nombre pax",
+   "apellidos_pax": "apellidos pax",
+   "sexo": "sexo",
+   "tipo_documento": "tipo documento",
+   "numero_documento": "numero documento",
+   "nacionalidad": "nacionalidad",
+   "motivo_riesgo": "motivo de riesgo",
+   "conclusion_perfilamiento": "conclusion perfilamiento",
+   "acciones_perfilamiento": "ACCIONES_PERFILAMIENTO"
+  },
+  "SEX_VALUES": [
+   "F",
+   "FEMENINA",
+   "FEMENINO",
+   "H",
+   "HOMBRE",
+   "M",
+   "MASCULINA",
+   "MASCULINO",
+   "MUJER"
+  ]
+ }
+}

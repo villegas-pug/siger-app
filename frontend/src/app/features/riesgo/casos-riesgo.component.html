@@ -1,0 +1,173 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Matriz de Casos de Riesgo Migratorio</h1>
+      <p class="lead">
+        @if (data(); as d) {
+          @if (tab() === 'coincidentes') {
+            {{ nf(d.counts.coincidentes) }} vuelos con pasajeros coincidentes · últimos 7 días, del {{ fmtDate(d.window.from) }} al {{ fmtDate(d.window.to) }}, ambos días incluidos · 50 por página.
+          } @else {
+            {{ nf(d.total) }} casos en esta vista · 50 por página. Origen ATSG / SIM.
+          }
+        }
+      </p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Tipos de caso">
+    @for (t of tabs; track t.key) {
+      <button type="button" role="tab" [class.active]="tab() === t.key" (click)="setTab(t.key)">
+        {{ t.label }} @if (data(); as d) { ({{ d.counts[t.key] }}) }
+      </button>
+    }
+  </nav>
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Filtros de casos">
+    <mat-form-field appearance="outline" class="q">
+      <mat-label>Buscar</mat-label>
+      <input matInput formControlName="q" [placeholder]="tab() === 'sim' ? 'Pasajero, documento, puesto o motivo…' : 'Buscar pasajero, ruta, teléfono, correo...'" />
+    </mat-form-field>
+    @if (tab() !== 'sim') {
+      <mat-form-field appearance="outline">
+        <mat-label>Nivel</mat-label>
+        <mat-select formControlName="nivel">@for (l of levels; track l.v) { <mat-option [value]="l.v">{{ l.l }}</mat-option> }</mat-select>
+      </mat-form-field>
+    }
+    <div class="actions"><button mat-flat-button color="primary" type="submit">Filtrar</button></div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button></div>
+    } @else if (data(); as d) {
+      @if (tab() === 'sim') {
+        @if (!d.sim.length) {
+          <p class="empty">No hay registros de movimientos anulados en SIM.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th [appSort]="'level'" [sort]="sort">Nivel</th><th [appSort]="'name'" [sort]="sort">Pasajero</th><th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th><th [appSort]="'movement'" [sort]="sort">Tipo movimiento</th><th [appSort]="'post'" [sort]="sort">Puesto de control</th><th [appSort]="'reason'" [sort]="sort">Caso / motivo</th></tr></thead>
+              <tbody>
+                @for (s of simRows(); track s.id) {
+                  <tr class="clickable" (click)="open(s)">
+                    <td><span class="pill {{ levelClass(s.reviewLevel) }}">{{ s.reviewLevel }}</span></td>
+                    <td class="strong">{{ s.passengerName }}</td>
+                    <td>{{ s.documentType }} {{ s.documentNumber }}</td>
+                    <td>{{ s.nationality }}</td>
+                    <td><span class="pill {{ s.movementType === 'SALIDA' ? 'medium' : 'info' }}">{{ s.movementType }}</span></td>
+                    <td>{{ s.postName }}</td>
+                    <td><span class="ellipsis">{{ s.riskCaseLabel || s.reason }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
+        }
+      } @else {
+        @if (!d.cases.length) {
+          <p class="empty">
+            @switch (tab()) {
+              @case ('contactos') { No se detectaron contactos PNR compartidos. }
+              @case ('rutas') { No hay rutas recurrentes. }
+              @default { No hay viajes coincidentes en los últimos 7 días, del {{ fmtDate(d.window.from) }} al {{ fmtDate(d.window.to) }}. }
+            }
+          </p>
+        } @else {
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                @if (tab() === 'contactos') {
+                  <tr><th [appSort]="'level'" [sort]="sort">Nivel</th><th [appSort]="'kind'" [sort]="sort">Tipo</th><th [appSort]="'shared'" [sort]="sort">Dato compartido</th><th [appSort]="'occurrences'" [sort]="sort">Ocurrencias</th><th [appSort]="'passengers'" [sort]="sort">Pasajeros</th></tr>
+                } @else if (tab() === 'rutas') {
+                  <tr><th [appSort]="'level'" [sort]="sort">Nivel</th><th [appSort]="'name'" [sort]="sort">Pasajero</th><th [appSort]="'route'" [sort]="sort">Ruta</th><th class="num" [appSort]="'flights'" [sort]="sort">Vuelos</th><th [appSort]="'period'" [sort]="sort">Periodo</th></tr>
+                } @else {
+                  <tr><th [appSort]="'level'" [sort]="sort">Nivel</th><th [appSort]="'shared'" [sort]="sort">Vuelo</th><th class="num" [appSort]="'passengers'" [sort]="sort">Pasajeros</th><th [appSort]="'route'" [sort]="sort">Ruta</th><th [appSort]="'period'" [sort]="sort">Fecha del vuelo</th></tr>
+                }
+              </thead>
+              <tbody>
+                @for (c of caseRows(); track c.id) {
+                  <tr class="clickable" (click)="open(c)">
+                    <td><span class="pill {{ levelClass(c.linkLevel) }}">{{ c.linkLevel }}</span></td>
+                    @if (tab() === 'contactos') {
+                      <td>{{ c.caseType === 'CONTACTO_TELEFONO' ? 'Teléfono' : 'Correo' }}</td>
+                      <td><span class="strong">{{ c.sharedData }}</span><br /><span class="small muted ellipsis">{{ c.caseKey }}</span></td>
+                      <td>{{ c.occurrences }} / {{ c.passengerCount }} pax</td>
+                      <td><span class="ellipsis">{{ c.passengerNamesRaw }}</span></td>
+                    } @else if (tab() === 'rutas') {
+                      <td class="strong">{{ c.passengerName || c.title }}</td>
+                      <td>{{ c.route }}</td>
+                      <td class="num">{{ c.flightCount }}</td>
+                      <td>{{ fmtDate(c.firstDate) }} – {{ fmtDate(c.lastDate) }}</td>
+                    } @else {
+                      <td class="strong">{{ c.sharedData }}</td>
+                      <td class="num">{{ c.passengerCount }}</td>
+                      <td>{{ c.route }}</td>
+                      <td>{{ fmtDateTime(c.firstDate) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
+        }
+      }
+    } @else {
+      <div class="skeleton skel"></div>
+    }
+  </section>
+
+  @if (detail(); as det) {
+    <section class="panel detail" aria-label="Detalle del caso">
+      <div class="panel-head">
+        @if (isSim(det)) {
+          <h2>Anulación SIM · {{ asSim(det).passengerName }}</h2>
+        } @else {
+          <h2>{{ asCase(det).title }} · {{ asCase(det).level }}</h2>
+        }
+        <button mat-button type="button" (click)="closeDetail()">Cerrar</button>
+      </div>
+      @if (isSim(det)) {
+        <dl class="defs">
+          <dt>Pasajero</dt><dd>{{ asSim(det).passengerName }}</dd>
+          <dt>Documento</dt><dd>{{ asSim(det).documentType }} {{ asSim(det).documentNumber }}</dd>
+          <dt>Nacionalidad</dt><dd>{{ asSim(det).nationality }}</dd>
+          <dt>Nivel</dt><dd>{{ asSim(det).reviewLevel }}</dd>
+          <dt>Movimiento</dt><dd>{{ asSim(det).movementType }}</dd>
+          <dt>Puesto de control</dt><dd>{{ asSim(det).postName }}</dd>
+          <dt>Anulación</dt><dd>{{ fmtDateTime(asSim(det).annulmentDate) }}</dd>
+          <dt>Inspector</dt><dd>{{ asSim(det).inspectorName }}</dd>
+          <dt>Transporte</dt><dd>{{ asSim(det).transportCompany }}</dd>
+          <dt>Motivo</dt><dd>{{ asSim(det).riskCaseLabel || asSim(det).reason }}</dd>
+          <dt>Observaciones</dt><dd>{{ asSim(det).observations || '—' }}</dd>
+        </dl>
+      } @else {
+        <p class="muted small">{{ asCase(det).summary }}</p>
+        <dl class="defs">
+          <dt>Dato o ruta</dt><dd>{{ asCase(det).shared }}</dd>
+          <dt>Ruta</dt><dd>{{ asCase(det).route || '—' }}</dd>
+          <dt>Desde · hasta</dt><dd>{{ fmtDate(asCase(det).first) }} · {{ fmtDate(asCase(det).last) }}</dd>
+          <dt>Clave</dt><dd class="mono small">{{ asCase(det).key }}</dd>
+          <dt>Personas vinculadas</dt><dd>{{ asCase(det).names || '—' }}</dd>
+        </dl>
+        <h3 class="mt">{{ asCase(det).mode === 'vuelo' ? 'Pasajeros del vuelo (' + asCase(det).rowsTotal + ')' : 'Detalle del conteo (' + asCase(det).rows.length + ' de ' + asCase(det).rowsTotal + ')' }}</h3>
+        @if (!asCase(det).rows.length) {
+          <p class="muted">Este conteo no tiene el desglose de vuelos guardado en la plataforma. Se muestra el resumen del indicador.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Pasajero</th><th>Nacionalidad</th><th>PNR</th><th>Vuelo</th><th>Ruta</th><th>Fecha</th></tr></thead>
+              <tbody>
+                @for (r of asCase(det).rows; track $index) {
+                  <tr><td>{{ r.passenger }}</td><td>{{ r.nationality }}</td><td>{{ r.pnr || '—' }}</td><td>{{ r.flight || '—' }}</td><td>{{ r.route || '—' }}</td><td>{{ fmtDateTime(r.date) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+  }
+  @if (detailError()) { <div class="notice error" role="alert">{{ detailError() }}</div> }
+</div>

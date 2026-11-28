@@ -1,0 +1,115 @@
+<div class="page">
+  <section class="status panel" aria-live="polite">
+    @if (data.value(); as d) {
+      <span>Sala de perfilamiento: <strong>{{ nf(d.kpis.total) }}</strong> pasajeros · <strong>{{ nf(d.kpis.flights) }}</strong> vuelos · cobertura score <strong>{{ d.kpis.coverage }}%</strong></span>
+    } @else if (data.error()) {
+      <span class="err">No se pudo cargar el tablero.</span>
+      <button mat-stroked-button type="button" (click)="data.reload()">Reintentar</button>
+    } @else {
+      <span class="skeleton skel-line" aria-label="Cargando"></span>
+    }
+    <span class="spacer"></span>
+    @if (session.isAdmin()) {
+      <button mat-flat-button color="primary" type="button" (click)="calculateScores()" [disabled]="calculating()">
+        {{ calculating() ? 'Calculando scores…' : 'Calcular scores' }}
+      </button>
+    }
+  </section>
+
+  <section class="period panel" aria-label="Periodo operativo">
+    <span class="muted small">Periodo: {{ fmtDate(period.from()) }} — {{ fmtDate(period.to()) }}</span>
+    <a mat-stroked-button routerLink="/vuelos">Vuelos del periodo</a>
+  </section>
+
+  @if (data.isLoading() && !data.value()) {
+    <div class="kpis">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="panel skeleton kpi-skel"></div> }
+    </div>
+  }
+
+  @if (data.value(); as d) {
+    <div class="kpis">
+      @for (k of kpiCards(); track k.label) {
+        <article class="panel kpi {{ k.tone }}">
+          <span class="kpi-label">{{ k.label }}</span>
+          <span class="kpi-value">{{ k.display }}</span>
+          <span class="muted small">{{ k.caption }}</span>
+        </article>
+      }
+    </div>
+
+    <app-radar-lim />
+
+    <div class="grid grid-2">
+      <section class="panel">
+        <div class="panel-head"><h2>Distribución de riesgo</h2></div>
+        @if (donut(); as opt) {
+          <div echarts [options]="opt" class="chart chart-donut" role="img" aria-label="Distribución de riesgo en el periodo"></div>
+        }
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Top nacionalidades</h2><p>Pasajeros del periodo operativo.</p></div>
+        @if (natBars(); as opt) {
+          <div echarts [options]="opt" class="chart" role="img" aria-label="Porcentaje por nacionalidad"></div>
+        } @else {
+          <p class="muted">Sin datos de nacionalidad.</p>
+        }
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Pasajeros con mayor score del día</h2><p>Día operativo {{ fmtDate(d.operationalDay) }}.</p></div>
+        <a routerLink="/vuelos/pasajeros" mat-button>Ver todos los pasajeros</a>
+      </div>
+      @if (!d.topPassengers.length) {
+        <p class="muted">No hay pasajeros con score en el día operativo {{ fmtDate(d.operationalDay) }}.</p>
+      } @else {
+        <div class="top-cards">
+          @for (p of d.topPassengers; track p.id) {
+            <article class="top-card">
+              <header>
+                <strong>{{ p.fullName }}</strong>
+                <span class="pill {{ riskClass(p.riskLevel) }}">{{ p.riskLevel }}</span>
+              </header>
+              <p class="small muted">{{ p.documentType }}: {{ p.documentNumber }} · {{ p.flightCode }} {{ p.route }} · {{ fmtDateTime(p.departure) }}@if (p.flightsToday > 1) { · {{ p.flightsToday }} vuelos hoy }</p>
+              <div class="factors">
+                @for (f of p.factors.slice(0, 4); track f) { <span class="pill gray">{{ f }}</span> }
+              </div>
+              <div class="score"><span class="strong">{{ p.score }}</span><span class="small muted">Score ATSG</span></div>
+              <div class="row">
+                @if (session.can('secundario')) {
+                  <a mat-stroked-button [routerLink]="['/actas/nueva']" [queryParams]="{ passenger_id: p.id }">Registrar acta</a>
+                }
+                <a mat-button [routerLink]="['/vuelos/pasajeros', p.id]">Ver resumen</a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Vuelos del periodo</h2><a routerLink="/vuelos" mat-button>Ver todos</a></div>
+      @if (!d.flights.length) {
+        <p class="muted">No hay vuelos registrados en el periodo seleccionado.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th [appSort]="'code'" [sort]="sort">Vuelo</th><th [appSort]="'airline'" [sort]="sort">Carrier</th><th [appSort]="'origin'" [sort]="sort">Origen</th><th [appSort]="'destination'" [sort]="sort">Destino</th><th [appSort]="'departure'" [sort]="sort">Salida</th><th class="num" [appSort]="'pax'" [sort]="sort">Pax</th><th [appSort]="'risk'" [sort]="sort">Estado</th></tr></thead>
+            <tbody>
+              @for (f of sortedFlights(d.flights); track f.id) {
+                <tr>
+                  <td class="strong">{{ f.flightCode }}</td><td>{{ f.airline }}</td><td>{{ f.originCode }}</td><td>{{ f.destinationCode }}</td>
+                  <td>{{ fmtDateTime(f.departureTime) }}</td><td class="num">{{ f.passengerCount }}</td>
+                  <td><span class="pill {{ riskClass(f.riskLevel) }}">{{ f.riskLevel }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

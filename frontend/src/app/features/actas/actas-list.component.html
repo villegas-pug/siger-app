@@ -1,0 +1,100 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Histórico de Actas Digitales</h1>
+      <p class="lead">{{ data()?.total ?? 0 }} acta(s) en esta vista{{ filtered() ? ' · filtro aplicado' : '' }} · estados, nombres, documentos y vuelos.</p>
+    </div>
+    <div class="actions">
+      <a mat-flat-button color="primary" routerLink="/actas/nueva" [queryParams]="{ mode: 'new', manual: '1' }">+ Nueva Acta Digital</a>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Estados de acta">
+    <button type="button" role="tab" [class.active]="status() === ''" (click)="setStatus('')">Todas ({{ tabCount('') }})</button>
+    <button type="button" role="tab" [class.active]="status() === 'BORRADOR'" (click)="setStatus('BORRADOR')">1. Borrador ({{ tabCount('BORRADOR') }})</button>
+    <button type="button" role="tab" [class.active]="status() === 'EMITIDA'" (click)="setStatus('EMITIDA')">2. Emitida ({{ tabCount('EMITIDA') }})</button>
+    <button type="button" role="tab" [class.active]="status() === 'COMPLETA'" (click)="setStatus('COMPLETA')">3. Completa ({{ tabCount('COMPLETA') }})</button>
+  </nav>
+
+  <form class="panel filters" [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Buscar actas">
+    <mat-form-field appearance="outline">
+      <mat-label>Buscar en</mat-label>
+      <mat-select formControlName="field">
+        @for (f of searchFields; track f.v) { <mat-option [value]="f.v">{{ f.l }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="q">
+      <mat-label>Búsqueda</mat-label>
+      <input matInput formControlName="q" [placeholder]="placeholder()" />
+    </mat-form-field>
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit">Buscar</button>
+      @if (filtered()) { <button mat-stroked-button type="button" (click)="clear()">Limpiar</button> }
+    </div>
+  </form>
+
+  <section class="panel">
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }} <button mat-button type="button" (click)="load()">Reintentar</button></div>
+    } @else if (data(); as d) {
+      @if (!d.items.length) {
+        <p class="empty">
+          @if (filtered()) { No hay actas que coincidan con el filtro aplicado. }
+          @else { Aún no se han registrado Actas Digitales. Haga clic en “+ Nueva Acta Digital” para emitir una. }
+        </p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th class="num">#</th><th>Acciones</th><th [appSort]="'number'" [sort]="sort">Número Acta</th><th [appSort]="'status'" [sort]="sort">Estado</th><th [appSort]="'expediente'" [sort]="sort">Expediente</th><th [appSort]="'passenger'" [sort]="sort">Pasajero</th>
+                <th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'flight'" [sort]="sort">Vuelo / Ruta</th><th [appSort]="'risk'" [sort]="sort">Evaluación</th><th [appSort]="'result'" [sort]="sort">Resultado final</th><th [appSort]="'inspector'" [sort]="sort">Inspector</th><th [appSort]="'date'" [sort]="sort">Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of rows(); track a.id; let i = $index) {
+                <tr>
+                  <td class="num muted">{{ d.total - ((d.page - 1) * d.pageSize) - i }}</td>
+                  <td class="actions-cell">
+                    @if (a.status === 'BORRADOR') {
+                      <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'edit', acta_id: a.id }">Editar</a>
+                      @if (a.purgeKind === 'borrador') { <button mat-button type="button" class="danger" (click)="tools(a, 'eliminar')">Eliminar</button> }
+                    } @else {
+                      @if (d.canCorrect) { <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'correct', acta_id: a.id }">Corregir</a> }
+                      <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'view', acta_id: a.id }">Ver</a>
+                      <button mat-button type="button" (click)="print(a)">PDF</button>
+                      <button mat-button type="button" (click)="word(a)">Word</button>
+                      <button mat-button type="button" (click)="tools(a, 'anexos')">Anexos</button>
+                      @if (a.hasSignedPdf && a.evidenceCount > 0) {
+                        <a mat-flat-button color="primary" [routerLink]="['/actas/final', a.id]" title="Acta Final unificada (PDF)">Final</a>
+                        <button mat-button type="button" (click)="finalExcel(a)" title="Exportar Acta Final a Excel">Excel</button>
+                      }
+                      @if (a.purgeKind === 'antigua' && d.isAdmin) { <button mat-button type="button" class="danger" (click)="tools(a, 'eliminar')">Eliminar</button> }
+                    }
+                  </td>
+                  <td class="strong">
+                    {{ a.actaNumber || a.draftId }}
+                    @if (a.correctionCount) { <span class="pill teal">{{ a.correctionCount }} corrección(es)</span> }
+                    @if (d.canCorrect && a.status === 'EMITIDA') { <button mat-icon-button type="button" (click)="tools(a, 'correlativo')" aria-label="Editar correlativo"><span class="material-symbols-outlined">edit</span></button> }
+                  </td>
+                  <td><span class="pill {{ statusClass(a) }}">{{ a.workflowLabel }}</span></td>
+                  <td><span class="small">{{ a.expedienteLabel }}</span></td>
+                  <td>{{ a.passengerName || '—' }}</td>
+                  <td>{{ a.passengerDocument }} <span class="small muted">({{ a.passengerNationality }})</span></td>
+                  <td>{{ a.flightCode }} <span class="small muted">({{ a.route }})</span></td>
+                  <td><span class="pill {{ a.riskEvaluation === 'ALTO' || a.riskEvaluation === 'EXTREMO' ? 'high' : a.riskEvaluation === 'MEDIO' ? 'medium' : 'low' }}">{{ a.riskEvaluation }}</span></td>
+                  <td>{{ a.finalResultLabel }}</td>
+                  <td>{{ a.inspectorName || '—' }}</td>
+                  <td class="nowrap">{{ fmtDateTime(a.createdAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
+      }
+    } @else {
+      <div class="skeleton skel"></div>
+    }
+  </section>
+</div>

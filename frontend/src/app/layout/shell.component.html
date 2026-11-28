@@ -1,0 +1,102 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    class="sidebar"
+    [mode]="isDesktop() ? 'side' : 'over'"
+    [opened]="isDesktop() || drawerOpen()"
+    [class.collapsed]="collapsed() && isDesktop()"
+    (closedStart)="drawerOpen.set(false)"
+  >
+    <div class="brand-strip" aria-hidden="true"></div>
+    <div class="brand">
+      <div class="brand-card">
+        <img [src]="collapsed() && isDesktop() ? 'brand/migraciones-emblema.png' : 'brand/migraciones-logo.png'" alt="Migraciones" />
+      </div>
+      @if (!(collapsed() && isDesktop())) {
+        <div class="brand-title">Sistema Inteligente de Perfilamiento</div>
+      }
+    </div>
+
+    <nav aria-label="Menú principal">
+      @for (group of menu(); track group.section) {
+        <div class="section-label" [class.hidden]="collapsed() && isDesktop()">{{ group.section }}</div>
+        @for (item of group.items; track item.key) {
+          <a
+            class="nav-item"
+            [routerLink]="item.path"
+            [queryParams]="item.queryParams ?? null"
+            [fragment]="item.fragment"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            [matTooltip]="collapsed() && isDesktop() ? item.label : ''"
+            (click)="navigate()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+            <span class="nav-text">
+              <span class="nav-label">{{ item.label }}</span>
+              @if (item.hint) {
+                <span class="nav-hint">{{ item.hint }}</span>
+              }
+            </span>
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="status-dot"></span>
+      @if (!(collapsed() && isDesktop())) {
+        <span>Sistema operativo</span>
+      }
+      <button mat-icon-button type="button" class="dock" (click)="toggleCollapsed()" [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Compactar menú'">
+        <span class="material-symbols-outlined">{{ collapsed() ? 'chevron_right' : 'chevron_left' }}</span>
+      </button>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="main">
+    <header class="topbar">
+      @if (!isDesktop()) {
+        <button mat-icon-button type="button" (click)="drawerOpen.set(!drawerOpen())" aria-label="Abrir menú">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+      }
+      <img class="topbar-logo" src="brand/migraciones-logo.png" alt="Migraciones" />
+      <span class="topbar-title">Sistema Inteligente de Perfilamiento</span>
+      <app-topbar-tools />
+
+      <button mat-stroked-button type="button" class="user-btn" [matMenuTriggerFor]="userMenu">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="user-meta">
+          <span class="user-name">{{ user()?.fullName }}</span>
+          <span class="user-role">{{ user()?.roleLabel }}</span>
+        </span>
+        <span class="material-symbols-outlined">expand_more</span>
+      </button>
+      <mat-menu #userMenu="matMenu">
+        <div class="menu-head">
+          <strong>{{ user()?.fullName }}</strong>
+          <span class="muted small">{{ user()?.roleLabel }}@if (user()?.cip) { · CIP {{ user()?.cip }} }</span>
+        </div>
+        <button mat-menu-item type="button" (click)="goChangePassword()">
+          <span class="material-symbols-outlined">key</span><span>Cambiar contraseña</span>
+        </button>
+        <button mat-menu-item type="button" (click)="openSimulation()">
+          <span class="material-symbols-outlined">science</span><span>Simulación y datos demo</span>
+        </button>
+        <button mat-menu-item type="button" (click)="logout()" class="danger">
+          <span class="material-symbols-outlined">logout</span><span>Cerrar sesión</span>
+        </button>
+      </mat-menu>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+
+    <footer class="footer no-print">
+      <img src="brand/logo-migraciones-footer.png" alt="" />
+      <span>© 2026 Superintendencia Nacional de Migraciones · Perfilamiento Inteligente de Pasajeros</span>
+      <span class="status-ok">● Servidor en línea (prototipo)</span>
+    </footer>
+  </mat-sidenav-content>
+</mat-sidenav-container>
