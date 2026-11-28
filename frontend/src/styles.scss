@@ -37,7 +37,7 @@ html {
   --ok-bg: #ecfdf5; --ok-bd: #86efac; --ok-tx: #166534;
   --err-bg: #fef2f2; --err-bd: #fca5a5; --err-tx: #991b1b;
   --warn-bg: #fffbeb; --warn-bd: #fcd34d; --warn-tx: #92400e;
-  --shadow: 0 8px 24px rgba(25, 52, 86, 0.08);
+  --shadow: 0 3px 10px rgba(25, 52, 86, 0.06);
   --radius: 13px;
   --font: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   --font-brand: 'Montserrat', 'IBM Plex Sans', sans-serif;
@@ -57,7 +57,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, h4 { font-family: var(--font-brand); color: var(--navy); margin: 0; line-height: 1.25; }
-h1 { font-size: 1.45rem; font-weight: 700; }
+h1 { font-size: clamp(1.35rem, 1.2rem + .68vw, 1.8rem); font-weight: 700; }
 h2 { font-size: 1.15rem; font-weight: 650; }
 h3 { font-size: 1rem; font-weight: 650; }
 a { color: var(--blue); }
@@ -67,12 +67,14 @@ a { color: var(--blue); }
 
 // ---------- Página ----------
 .page { padding: var(--gutter); display: flex; flex-direction: column; gap: 16px; max-width: 1680px; margin: 0 auto; width: 100%; }
-.page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.page-head > div:first-child { min-width: 0; }
+.page-head h1 { overflow-wrap: break-word; }
 .page-head .lead { color: var(--muted); margin: 4px 0 0; max-width: 820px; }
 .page-head .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 599.98px) {
   .page-head .actions { width: 100%; }
-  .page-head .actions > * { flex: 1 1 auto; }
+  .page-head .actions > * { flex: 1 1 auto; min-height: 42px; }
 }
 
 .panel {
@@ -92,7 +94,7 @@ a { color: var(--blue); }
 .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 @media (max-width: 599.98px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-.form-grid { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.form-grid { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .form-grid .full { grid-column: 1 / -1; }
 .form-grid mat-form-field { width: 100%; }
 
@@ -133,7 +135,7 @@ a { color: var(--blue); }
 .pill.indigo { background: #e0e7ff; color: #3730a3; }
 
 // ---------- Tablas ----------
-.table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
+.table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
 table.data { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; }
 table.data th {
   text-align: left; font-weight: 650; color: #334155; background: #f1f5fa; padding: 9px 10px;
@@ -191,4 +193,41 @@ dl.defs dd { margin: 0; overflow-wrap: anywhere; }
   body { background: #fff; }
   .page { padding: 0; }
   .panel { box-shadow: none; }
+}
+
+
+/* ---- Móvil (<600 px): tablas como tarjetas y filtros plegables (ver ResponsiveUiService) ---- */
+.filters-toggle { display: none; }
+@media (max-width: 599.98px) {
+  .filters-toggle {
+    display: flex; width: 100%; justify-content: center; align-items: center; min-height: 44px; margin: 0 0 10px; padding: 0 14px;
+    border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--navy); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  form.panel.filters:not(.filters-open) { display: none; }
+
+  .table-wrap:not(:has(> table:is(.grid, .matrix, .review))) { overflow-x: visible; }
+  table.data:not(.grid):not(.matrix):not(.review),
+  table.data:not(.grid):not(.matrix):not(.review) tbody,
+  table.data:not(.grid):not(.matrix):not(.review) tr,
+  table.data:not(.grid):not(.matrix):not(.review) td { display: block; width: 100%; }
+  table.data:not(.grid):not(.matrix):not(.review) thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  table.data:not(.grid):not(.matrix):not(.review) tr {
+    border: 1px solid var(--border); border-radius: 12px; padding: 6px 12px; margin-bottom: 10px; background: #fff;
+  }
+  table.data:not(.grid):not(.matrix):not(.review) td {
+    position: relative; padding: 7px 0 7px 42%; min-height: 34px; border-bottom: 1px dashed #edf1f6; text-align: left; overflow-wrap: anywhere;
+  }
+  table.data:not(.grid):not(.matrix):not(.review) td:last-child { border-bottom: 0; }
+  table.data:not(.grid):not(.matrix):not(.review) td::before {
+    content: attr(data-label); position: absolute; left: 0; top: 7px; width: 38%; padding-right: 8px;
+    font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  }
+  table.data:not(.grid):not(.matrix):not(.review) td[data-label='']::before { content: none; }
+  table.data:not(.grid):not(.matrix):not(.review) td[data-label=''] { padding-left: 0; }
+  table.data:not(.grid):not(.matrix):not(.review) td.num { text-align: left; }
+  table.data:not(.grid):not(.matrix):not(.review) tbody tr:hover td { background: transparent; }
+  table.data:not(.grid):not(.matrix):not(.review) td.actions-cell,
+  table.data:not(.grid):not(.matrix):not(.review) td.nowrap { white-space: normal; min-width: 0; }
 }

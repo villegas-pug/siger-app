@@ -1,9 +1,10 @@
 // Tablero principal (core/views.py:229-303, dashboard.html). KPIs y gráficos se calculan sobre el periodo operativo (DEV-03).
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
-import { ChangeDetectionStrategy, Component, inject, resource, signal, computed } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, resource, signal, computed, viewChild } from '@angular/core';
+import { PRIMARY_OUTLET, Router, RouterLink } from '@angular/router';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import type { EChartsCoreOption } from 'echarts/core';
+import { labeledBars, riskColor } from '../../core/charts/chart-options';
+import { ViewportService } from '../../core/layout/viewport.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
@@ -42,6 +43,9 @@ export class DashboardComponent {
     return this.sort.apply(flights, DASH_FLIGHT_SORT);
   }
   private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  private readonly isMobile = inject(ViewportService).isMobile;
+  private readonly radarSection = viewChild<unknown, ElementRef<HTMLElement>>('radarSection', { read: ElementRef });
   protected readonly session = inject(SessionService);
   protected readonly period = inject(PeriodService);
   private readonly toast = inject(ToastService);
@@ -58,46 +62,43 @@ export class DashboardComponent {
       firstValueFrom(this.api.get<DashboardResponse>('/api/dashboard', { date_from: params.from, date_to: params.to })),
   });
 
-  protected readonly donut = computed<EChartsCoreOption | null>(() => {
-    const d = this.data.value();
-    if (!d) return null;
-    const total = d.distribution.reduce((s, x) => s + x.n, 0);
-    return {
-      tooltip: { trigger: 'item' },
-      legend: { bottom: 0, icon: 'circle' },
-      series: [{
-        type: 'pie', radius: ['55%', '78%'], center: ['50%', '45%'], avoidLabelOverlap: true,
-        label: { show: true, position: 'center', formatter: `{a|${nf(total)}}\n{b|Registros}`, rich: { a: { fontSize: 22, fontWeight: 700, color: '#062a55' }, b: { fontSize: 12, color: '#5f6f85' } } },
-        data: d.distribution.map((x, i) => ({ name: x.label, value: x.n, itemStyle: { color: ['#f97316', '#f4b400', '#16a34a'][i] } })),
-      }],
-      aria: { enabled: true },
-    };
+  protected readonly dashboard = computed(() => this.data.hasValue() ? this.data.value() : undefined);
+
+  protected readonly distributionBars = computed(() => {
+    const rows = this.dashboard()?.distribution;
+    return rows ? labeledBars(rows, { unit: 'Pasajeros', mobile: this.isMobile(), color: riskColor }) : null;
   });
 
-  protected readonly natBars = computed<EChartsCoreOption | null>(() => {
-    const d = this.data.value();
-    if (!d || !d.nationalities.length) return null;
-    return {
-      grid: { left: 8, right: 36, top: 8, bottom: 8, containLabel: true },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      xAxis: { type: 'value', axisLabel: { formatter: '{value}%' }, splitLine: { lineStyle: { color: '#eef2f7' } } },
-      yAxis: { type: 'category', inverse: true, data: d.nationalities.map((x) => x.label) },
-      series: [{ type: 'bar', data: d.nationalities.map((x) => x.pct), itemStyle: { color: '#2563eb', borderRadius: [0, 6, 6, 0] }, label: { show: true, position: 'right', formatter: '{c}%' } }],
-    };
+  protected readonly natBars = computed(() => {
+    const rows = this.dashboard()?.nationalities;
+    return rows?.length ? labeledBars(
+      rows.map((row) => ({ label: row.label, n: row.pct })),
+      { unit: 'Pasajeros (%)', mobile: this.isMobile(), percent: true },
+    ) : null;
   });
 
   protected readonly kpiCards = computed(() => {
-    const k = this.data.value()?.kpis;
+    const k = this.dashboard()?.kpis;
     if (!k) return [];
     return [
       { label: 'Riesgo alto', display: nf(k.alto + k.extremo), caption: 'Pasajeros priorizados', tone: 'high' },
+      { label: 'Cobertura score', display: `${k.coverage}%`, caption: 'Evaluación ATSG activa', tone: 'coverage' },
       { label: 'Riesgo medio', display: nf(k.medio), caption: 'Pasajeros en monitoreo', tone: 'medium' },
       { label: 'Riesgo bajo', display: nf(k.bajo), caption: 'Sin incidencias', tone: 'low' },
       { label: 'Total pasajeros', display: nf(k.total), caption: 'Manifiestos procesados', tone: '' },
       { label: 'Total vuelos', display: nf(k.flights), caption: 'Vuelos registrados', tone: '' },
-      { label: 'Cobertura score', display: `${k.coverage}%`, caption: 'Evaluación ATSG activa', tone: '' },
     ];
   });
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const url = this.router.lastSuccessfulNavigation()?.finalUrl;
+      const radar = this.radarSection()?.nativeElement;
+      if (!radar || this.data.isLoading() || url?.fragment !== 'radar' || url.root.children[PRIMARY_OUTLET]?.segments.length) return;
+      const frame = requestAnimationFrame(() => radar.scrollIntoView({ block: 'start' }));
+      onCleanup(() => cancelAnimationFrame(frame));
+    });
+  }
 
   async calculateScores(): Promise<void> {
     this.calculating.set(true);

@@ -1,7 +1,8 @@
 // Reportes y Estadísticas (reportes/views.py, dashboards.py, reportes.js) con ECharts y filtros cruzados coherentes.
 import { Latest } from '../../shared/utils/latest';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,19 +11,18 @@ import { ApiService, apiMessage } from '../../core/api/api.service';
 import { PeriodService } from '../../core/period/period.service';
 import { SessionService } from '../../core/auth/session.service';
 import { ViewportService } from '../../core/layout/viewport.service';
+import { CHART_COLORS as COLORS, labeledBars, riskColor } from '../../core/charts/chart-options';
 import { LabelN } from '../../domain/models/common.model';
 import {
   EscritorioItem, EstandarItem, ReportDataset, SecundarioItem, daysOf, escritorioDashboard, estadisticas, estandarDashboard,
   estandarLevel, escRisk, riesgoAtsg, secRisk, secundarioDashboard, volumenes, ageBand,
 } from '../../domain/rules/reportes.rules';
-import { addDays, fmtDate, todayLima } from '../../shared/utils/dates';
+import { addDays, fmtDate, fmtShort, todayLima } from '../../shared/utils/dates';
 
 type Tab = 'escritorio' | 'estandar' | 'secundario' | 'riesgo' | 'volumenes' | 'graficos';
 type Dim = 'nacionalidad' | 'sexo' | 'ciudad' | 'aerolinea' | 'riesgo' | 'origen' | 'movimiento' | 'nivel' | 'edad';
 interface Filter { dim: Dim; value: string }
 
-const COLORS = { extreme: '#dc2626', high: '#f97316', medium: '#f4b400', low: '#16a34a', blue: '#2563eb', navy: '#062a55', purple: '#7c3aed', teal: '#0d9488', slate: '#64748b' };
-const PALETTE = [COLORS.blue, COLORS.teal, COLORS.purple, COLORS.high, COLORS.navy, COLORS.medium, COLORS.slate, COLORS.low, COLORS.extreme];
 const TITLES: Record<Tab, string> = {
   graficos: 'Estadísticas de la plataforma',
   escritorio: 'Dashboard · Perfilamiento de Escritorio',
@@ -35,7 +35,7 @@ const DIM_LABEL: Record<Dim, string> = { nacionalidad: 'Nacionalidad', sexo: 'Se
 
 @Component({
   selector: 'app-reportes',
-  imports: [NgxEchartsDirective, MatButtonModule],
+  imports: [NgxEchartsDirective, MatButtonModule, RouterLink],
   templateUrl: './reportes.component.html',
   styleUrl: './reportes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +46,8 @@ export class ReportesComponent {
   readonly initialTab = input<Tab>('escritorio');
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
   protected readonly period = inject(PeriodService);
   protected readonly session = inject(SessionService);
   private readonly viewport = inject(ViewportService);
@@ -55,11 +57,18 @@ export class ReportesComponent {
   /** SVG: gráficos nítidos, accesibles y con elementos clicables (filtros cruzados). */
   protected readonly svg = { renderer: 'svg' as const };
 
-  protected readonly tab = signal<Tab>('escritorio');
+  protected readonly tab = computed<Tab>(() => {
+    if (this.initialTab() === 'graficos') return this.session.can('estadisticas') ? 'graficos' : 'escritorio';
+    const fragment = this.fragment();
+    switch (fragment) {
+      case 'estandar': case 'secundario': case 'riesgo': case 'volumenes': return fragment;
+      default: return 'escritorio';
+    }
+  });
   protected readonly data = signal<ReportDataset | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
-  protected readonly filters = signal<Filter[]>([]);
+  protected readonly filters = linkedSignal<Tab, Filter[]>({ source: this.tab, computation: () => [] });
 
   protected readonly tabs = computed(() => {
     const all: { key: Tab; label: string }[] = [
@@ -67,11 +76,10 @@ export class ReportesComponent {
       { key: 'riesgo', label: 'Riesgo ATSG' }, { key: 'volumenes', label: 'Volúmenes' }, { key: 'graficos', label: 'Estadísticas' },
     ];
     // DEV-11: la pestaña Estadísticas solo se muestra con el permiso `estadisticas`.
-    return all.filter((t) => t.key !== 'graficos' || this.session.can('estadisticas'));
+    return all.filter((t) => this.session.can(t.key === 'graficos' ? 'estadisticas' : 'reportes'));
   });
 
   constructor() {
-    queueMicrotask(() => this.tab.set(this.initialTab() === 'graficos' && !this.session.can('estadisticas') ? 'escritorio' : this.initialTab()));
     // DEV-08: carga inicial siempre, con el periodo vigente (por defecto hoy y mañana del periodo operativo).
     effect(() => {
       const from = this.period.from();
@@ -96,10 +104,35 @@ export class ReportesComponent {
   }
 
   setTab(t: Tab): void {
-    this.tab.set(t);
-    this.filters.set([]);
+    if (this.tab() === t) return;
     const url = t === 'graficos' ? '/reportes/estadisticas' : '/reportes';
-    void this.router.navigate([url], { replaceUrl: true, fragment: t === 'graficos' ? undefined : t });
+    void this.router.navigate([url], { fragment: t === 'graficos' || t === 'escritorio' ? undefined : t });
+  }
+
+  selectTab(event: KeyboardEvent): void {
+    const button = event.currentTarget as HTMLButtonElement;
+    const buttons = Array.from(button.parentElement?.querySelectorAll('button') ?? []);
+    const current = buttons.indexOf(button);
+    if (current < 0) return;
+    const last = buttons.length - 1;
+    const targets: Record<string, number> = {
+      Home: 0, End: last,
+      ArrowRight: current === last ? 0 : current + 1,
+      ArrowLeft: current === 0 ? last : current - 1,
+    };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    buttons[targets[event.key]].focus();
+    buttons[targets[event.key]].click();
+  }
+
+  retry(): void {
+    void this.load(this.period.from(), this.period.to());
+  }
+
+  quickActive(days: number): boolean {
+    const today = todayLima();
+    return this.period.to() === today && this.period.from() === addDays(today, -(days - 1));
   }
 
   quick(days: number): void {
@@ -115,6 +148,18 @@ export class ReportesComponent {
       const rest = fs.filter((f) => f.dim !== dim);
       return exists ? rest : [...rest, { dim, value }];
     });
+  }
+
+  setFilter(dim: Dim, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.filters.update((filters) => {
+      const rest = filters.filter((filter) => filter.dim !== dim);
+      return value ? [...rest, { dim, value }] : rest;
+    });
+  }
+
+  selected(dim: Dim): string {
+    return this.filters().find((filter) => filter.dim === dim)?.value ?? '';
   }
 
   removeFilter(f: Filter): void {
@@ -160,71 +205,97 @@ export class ReportesComponent {
   protected readonly vol = computed(() => (this.data() ? volumenes(this.data()!, this.days()) : null));
   protected readonly gra = computed(() => (this.data() ? estadisticas(this.data()!, this.days()) : null));
 
-  // ---------- Constructores de gráficos ----------
-  private readonly isMobile = this.viewport.isMobile;
+  // Los selectores usan las mismas categorías que las barras antes de aplicar filtros cruzados.
+  protected readonly filterGroups = computed(() => {
+    const dataset = this.data();
+    if (!dataset) return [];
+    const days = this.days();
+    let groups: [Dim, { label: string }[]][];
+    switch (this.tab()) {
+      case 'escritorio': {
+        const report = escritorioDashboard(dataset.escritorio, dataset.secundario, days);
+        groups = [['riesgo', report.riesgoVsNo], ['sexo', report.sexo], ['ciudad', report.ciudad],
+          ['nacionalidad', report.nacionalidad], ['edad', report.edad], ['aerolinea', report.aerolinea]];
+        break;
+      }
+      case 'estandar': {
+        const report = estandarDashboard(dataset.estandar, dataset.secundario);
+        groups = [['movimiento', report.movimiento], ['nivel', report.nivel], ['sexo', report.derivSexo],
+          ['nacionalidad', report.derivNacionalidad]];
+        break;
+      }
+      case 'secundario': {
+        const report = secundarioDashboard(dataset.secundario, days);
+        groups = [['riesgo', report.riesgoVsNo], ['origen', report.porOrigen], ['sexo', report.sexo],
+          ['nacionalidad', report.nacionalidad], ['aerolinea', report.aerolinea], ['edad', report.edad]];
+        break;
+      }
+      default: return [];
+    }
+    return groups.map(([dim, rows]) => ({
+      dim,
+      values: rows.map((row) => row.label).filter((label) => label && label !== 'Otros'),
+    }));
+  });
 
-  donut(list: LabelN[], colors: string[] = PALETTE): EChartsCoreOption {
+  protected readonly filteredCount = computed(() => {
+    switch (this.tab()) {
+      case 'escritorio': return this.esc()?.kpis[0]?.value;
+      case 'estandar': return this.est()?.kpis[0]?.value;
+      case 'secundario': return this.sec()?.kpis[0]?.value;
+      default: return undefined;
+    }
+  });
+
+  chartHeight(rows: number): number {
+    return Math.max(170, 52 + rows * (this.viewport.isMobile() ? 36 : 30));
+  }
+
+  private bars(
+    items: LabelN[], unit: string, color: string | ((label: string) => string) = COLORS.blue,
+    dim?: Dim, percent = false,
+  ): EChartsCoreOption {
+    return labeledBars(items, {
+      unit, color, percent, mobile: this.viewport.isMobile(), selected: dim ? this.selected(dim) : undefined,
+    });
+  }
+
+  private line(series: { name: string; data: number[]; color: string }[], unit: string, alignWithLegend = false): EChartsCoreOption {
+    const dates = this.days();
+    const zoom = dates.length > 31;
     return {
-      color: colors,
-      tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { bottom: 0, type: 'scroll' },
+      animation: false,
+      textStyle: { fontFamily: 'IBM Plex Sans, sans-serif', color: COLORS.navy },
+      grid: { left: 5, right: 20, top: series.length > 1 || alignWithLegend ? 58 : 34, bottom: zoom ? 35 : 8, containLabel: true },
+      tooltip: { trigger: 'axis', confine: true },
+      legend: series.length > 1 ? { top: 2 } : { show: false },
+      aria: { enabled: true },
+      xAxis: {
+        type: 'category', data: dates.map(fmtShort), boundaryGap: false,
+        axisLabel: { hideOverlap: true, color: COLORS.slate },
+      },
+      yAxis: {
+        type: 'value', name: unit, minInterval: 1, nameTextStyle: { color: COLORS.slate, align: 'left' },
+        axisLabel: { color: COLORS.slate }, splitLine: { lineStyle: { color: '#e6edf4' } },
+      },
+      dataZoom: zoom ? [{ type: 'inside', zoomOnMouseWheel: 'ctrl' }, { type: 'slider', height: 16, bottom: 3 }] : [],
+      series: series.map((item) => ({
+        type: 'line', name: item.name, data: item.data, symbolSize: 6, showSymbol: dates.length <= 31,
+        itemStyle: { color: item.color }, lineStyle: { width: 2.5 },
+      })),
+    };
+  }
+
+  private stacked(movements: string[], series: { name: string; data: number[] }[]): EChartsCoreOption {
+    const base = this.bars(movements.map((label) => ({ label, n: 0 })), 'Registros');
+    return {
+      ...base,
+      grid: { left: 3, right: 16, top: 62, bottom: 8, containLabel: true },
+      legend: { top: 0, type: 'scroll' },
       aria: { enabled: true, decal: { show: true } },
-      series: [{ type: 'pie', radius: ['48%', '72%'], center: ['50%', '44%'], data: list.map((x) => ({ name: x.label, value: x.n })), label: { show: !this.isMobile(), formatter: '{b}\n{c}' } }],
-    };
-  }
-
-  bars(list: LabelN[], color = COLORS.blue, horizontal = true): EChartsCoreOption {
-    const cats = list.map((x) => x.label);
-    const valueAxis = { type: 'value', splitLine: { lineStyle: { color: '#eef2f7' } } };
-    const catAxis = { type: 'category', data: cats, inverse: horizontal, axisLabel: { width: this.isMobile() ? 90 : 140, overflow: 'truncate' } };
-    return {
-      grid: { left: 8, right: 30, top: 10, bottom: 8, containLabel: true },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      aria: { enabled: true },
-      xAxis: horizontal ? valueAxis : catAxis,
-      yAxis: horizontal ? catAxis : valueAxis,
-      series: [{ type: 'bar', data: list.map((x) => x.n), itemStyle: { color, borderRadius: horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0] }, label: { show: true, position: horizontal ? 'right' : 'top' } }],
-    };
-  }
-
-  line(series: { name: string; data: number[]; color: string }[], area = false): EChartsCoreOption {
-    return {
-      grid: { left: 8, right: 16, top: 30, bottom: 8, containLabel: true },
-      tooltip: { trigger: 'axis' },
-      legend: { top: 0 },
-      aria: { enabled: true },
-      xAxis: { type: 'category', data: this.days().map((d) => fmtDate(d).slice(0, 5)), boundaryGap: false },
-      yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#eef2f7' } } },
-      dataZoom: this.days().length > 31 ? [{ type: 'inside' }, { type: 'slider', height: 16, bottom: 0 }] : [],
-      series: series.map((s) => ({ type: 'line', name: s.name, data: s.data, smooth: 0.3, smoothMonotone: 'x', symbolSize: 5, itemStyle: { color: s.color }, areaStyle: area ? { opacity: 0.12 } : undefined })),
-    };
-  }
-
-  stacked(movs: string[], series: { name: string; data: number[] }[]): EChartsCoreOption {
-    const colors: Record<string, string> = { BAJO: COLORS.low, MEDIO: COLORS.medium, ALTO: COLORS.high, EXTREMO: COLORS.extreme };
-    return {
-      grid: { left: 8, right: 16, top: 30, bottom: 8, containLabel: true },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      legend: { top: 0 },
-      aria: { enabled: true, decal: { show: true } },
-      xAxis: { type: 'category', data: movs },
-      yAxis: { type: 'value', minInterval: 1 },
-      series: series.map((s) => ({ type: 'bar', stack: 'nivel', name: s.name, data: s.data, itemStyle: { color: colors[s.name] } })),
-    };
-  }
-
-  dual(list: { label: string; casos: number; tasa: number }[]): EChartsCoreOption {
-    return {
-      grid: { left: 8, right: 8, top: 30, bottom: 8, containLabel: true },
-      tooltip: { trigger: 'axis' },
-      legend: { top: 0 },
-      aria: { enabled: true },
-      xAxis: { type: 'category', data: list.map((x) => x.label), axisLabel: { interval: 0, rotate: this.isMobile() ? 30 : 0 } },
-      yAxis: [{ type: 'value', name: 'Casos', minInterval: 1 }, { type: 'value', name: 'Tasa %', max: 100 }],
-      series: [
-        { type: 'bar', name: 'Casos', data: list.map((x) => x.casos), itemStyle: { color: COLORS.blue } },
-        { type: 'line', name: 'Tasa riesgo %', yAxisIndex: 1, data: list.map((x) => x.tasa), itemStyle: { color: COLORS.extreme } },
-      ],
+      series: series.map((item) => ({
+        type: 'bar', stack: 'nivel', name: item.name, data: item.data, itemStyle: { color: riskColor(item.name) },
+      })),
     };
   }
 
@@ -233,18 +304,17 @@ export class ReportesComponent {
     if (ev?.name) this.toggleFilter(dim, ev.name);
   }
 
-  // ---------- Opciones memorizadas por pestaña (se recalculan solo si cambian datos o filtros) ----------
   protected readonly escCharts = computed(() => {
     const e = this.esc();
     if (!e) return null;
     return {
-      riesgo: this.donut(e.riesgoVsNo, [COLORS.high, COLORS.low]),
-      tendencia: this.line([{ name: 'Perfilamientos', data: e.tendencia, color: COLORS.blue }], true),
-      sexo: this.bars(e.sexo, COLORS.purple, false),
-      ciudad: this.bars(e.ciudad, COLORS.teal),
-      nacionalidad: this.bars(e.nacionalidad, COLORS.blue),
-      edad: this.bars(e.edad, COLORS.navy),
-      aerolinea: this.bars(e.aerolinea, COLORS.slate),
+      riesgo: this.bars(e.riesgoVsNo, 'Registros', riskColor, 'riesgo'),
+      tendencia: this.line([{ name: 'Perfilamientos', data: e.tendencia, color: COLORS.blue }], 'Perfilamientos'),
+      sexo: this.bars(e.sexo, 'Registros con riesgo', COLORS.navy, 'sexo'),
+      ciudad: this.bars(e.ciudad, 'Registros con riesgo', COLORS.teal, 'ciudad'),
+      nacionalidad: this.bars(e.nacionalidad, 'Registros con riesgo', COLORS.blue, 'nacionalidad'),
+      edad: this.bars(e.edad, 'Registros con riesgo', COLORS.navy, 'edad'),
+      aerolinea: this.bars(e.aerolinea, 'Registros con riesgo', COLORS.slate, 'aerolinea'),
     };
   });
 
@@ -252,28 +322,29 @@ export class ReportesComponent {
     const e = this.est();
     if (!e) return null;
     return {
-      movimiento: this.donut(e.movimiento),
-      nivel: this.donut(e.nivel, [COLORS.low, COLORS.medium, COLORS.high, COLORS.extreme, COLORS.slate, COLORS.purple]),
-      derivados: this.donut(e.derivados, [COLORS.extreme, COLORS.low]),
-      derivSexo: this.bars(e.derivSexo, COLORS.purple, false),
-      derivNacionalidad: this.bars(e.derivNacionalidad, COLORS.blue),
+      movimiento: this.bars(e.movimiento, 'Registros', COLORS.blue, 'movimiento'),
+      nivel: this.bars(e.nivel, 'Registros', riskColor, 'nivel'),
+      derivados: this.bars(e.derivados, 'Registros', (label) => label === 'Derivados' ? COLORS.teal : COLORS.slate),
+      derivSexo: this.bars(e.derivSexo, 'Derivados', COLORS.navy, 'sexo'),
+      derivNacionalidad: this.bars(e.derivNacionalidad, 'Derivados', COLORS.blue, 'nacionalidad'),
       nivelMovimiento: this.stacked(e.nivelMovimiento.movimientos, e.nivelMovimiento.series),
-      motivos: this.bars(e.motivosNoDerivacion, COLORS.high),
+      motivos: this.bars(e.motivosNoDerivacion, 'Registros', COLORS.high),
     };
   });
 
   protected readonly secCharts = computed(() => {
-    const s = this.sec();
-    if (!s) return null;
+    const report = this.sec();
+    if (!report) return null;
     return {
-      riesgo: this.donut(s.riesgoVsNo, [COLORS.high, COLORS.low]),
-      origen: this.dual(s.porOrigen),
-      sexo: this.bars(s.sexo, COLORS.purple, false),
-      nacionalidad: this.bars(s.nacionalidad, COLORS.blue),
-      acciones: this.bars(s.acciones, COLORS.teal),
-      aerolinea: this.bars(s.aerolinea, COLORS.slate),
-      edad: this.bars(s.edad, COLORS.navy),
-      tendencia: this.line([{ name: 'Actas', data: s.tendencia, color: COLORS.navy }], true),
+      riesgo: this.bars(report.riesgoVsNo, 'Actas', riskColor, 'riesgo'),
+      origen: this.bars(report.porOrigen.map((row) => ({ label: row.label, n: row.casos })), 'Casos', COLORS.blue, 'origen'),
+      tasaOrigen: this.bars(report.porOrigen.map((row) => ({ label: row.label, n: row.tasa })), 'Tasa de riesgo (%)', COLORS.high, 'origen', true),
+      sexo: this.bars(report.sexo, 'Actas con riesgo', COLORS.navy, 'sexo'),
+      nacionalidad: this.bars(report.nacionalidad, 'Actas con riesgo', COLORS.blue, 'nacionalidad'),
+      acciones: this.bars(report.acciones, 'Actas', COLORS.teal),
+      aerolinea: this.bars(report.aerolinea, 'Actas con riesgo', COLORS.slate, 'aerolinea'),
+      edad: this.bars(report.edad, 'Actas con riesgo', COLORS.navy, 'edad'),
+      tendencia: this.line([{ name: 'Actas', data: report.tendencia, color: COLORS.navy }], 'Actas'),
     };
   });
 
@@ -284,14 +355,14 @@ export class ReportesComponent {
       tendencia: this.line([
         { name: 'Pasajeros', data: g.tendencia.pasajeros, color: COLORS.blue },
         { name: 'Riesgo alto', data: g.tendencia.alto, color: COLORS.high },
-        { name: 'Actas emitidas', data: g.tendencia.actas, color: COLORS.navy },
-      ], true),
-      distribucion: this.donut(g.distribucion, [COLORS.extreme, COLORS.high, COLORS.medium, COLORS.low]),
-      volumenes: this.bars(g.volumenes, COLORS.teal, false),
-      resultado: this.donut(g.resultadoActas),
-      rangos: this.bars(g.rangosScore, COLORS.purple, false),
-      nacionalidades: this.bars(g.nacionalidades, COLORS.blue),
-      casos: this.bars(g.casosTipo, COLORS.high),
+      ], 'Pasajeros'),
+      tendenciaActas: this.line([{ name: 'Actas emitidas', data: g.tendencia.actas, color: COLORS.navy }], 'Actas', true),
+      distribucion: this.bars(g.distribucion, 'Pasajeros', riskColor),
+      volumenes: this.bars(g.volumenes, 'Registros', COLORS.teal),
+      resultado: this.bars(g.resultadoActas, 'Actas', (label) => label === 'PERSONA DE RIESGO' ? COLORS.high : COLORS.teal),
+      rangos: this.bars(g.rangosScore, 'Pasajeros', COLORS.navy),
+      nacionalidades: this.bars(g.nacionalidades, 'Pasajeros'),
+      casos: this.bars(g.casosTipo, 'Casos', COLORS.high),
     };
   });
 }

@@ -11,6 +11,7 @@ import { ApiService, apiMessage } from '../../core/api/api.service';
 import { LiveArrival, LiveArrivalsResponse } from '../../domain/models/flights.model';
 import { riskClass } from '../../domain/rules/score.rules';
 import { ToastService } from '../../core/ui/toast.service';
+import { fmtTime } from '../../shared/utils/dates';
 import { nf } from '../../shared/utils/text';
 
 const LIM = { lng: -77.1143, lat: -12.0219 };
@@ -38,6 +39,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly riskClass = riskClass;
   protected readonly nf = nf;
+  protected readonly fmtTime = fmtTime;
   protected readonly etaLabel = etaLabel;
 
   protected readonly scope = signal<'internacional' | 'nacional'>('internacional');
@@ -97,6 +99,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           effect: { show: true, period: 6, trailLength: this.showTrails() ? 0.45 : 0, symbol: 'arrow', symbolSize: 7 },
           data: lines.map((l) => ({ ...l, lineStyle: { color: l.flight.risk === 'ALTO' || l.flight.risk === 'EXTREMO' ? '#fb7185' : '#facc15', width: 1.2, opacity: 0.6, curveness: 0.2 } })),
           tooltip: { show: true },
+          labelLayout: { hideOverlap: true },
           label: { show: this.showLabels(), formatter: (p: { data?: { flight?: LiveArrival } }) => p.data?.flight?.flight ?? '', position: 'end', color: '#e2e8f0', fontSize: 10 },
         },
         {
@@ -126,10 +129,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    void this.registerMap().then(() => {
-      this.mapReady.set(true);
-      void this.load();
-    });
+    void this.load();
     this.timer = setInterval(() => {
       if (!document.hidden) void this.load();
     }, REFRESH_MS);
@@ -142,7 +142,9 @@ export class RadarLimComponent implements OnInit, OnDestroy {
   /** Carga el mapa mundial (GeoJSON local generado desde world-atlas; sin servicios externos). */
   private async registerMap(): Promise<void> {
     if (mapRegistered) return;
-    const geo = await fetch('geo/world-110m.json').then((r) => r.json());
+    const response = await fetch('geo/world-110m.json');
+    if (!response.ok) throw new Error('No se pudo cargar el mapa de llegadas.');
+    const geo = await response.json();
     echarts.registerMap('world', geo);
     mapRegistered = true;
   }
@@ -157,7 +159,12 @@ export class RadarLimComponent implements OnInit, OnDestroy {
     const ticket = this.latest.next();
     try {
       const res = await firstValueFrom(this.api.get<LiveArrivalsResponse>('/api/live-arrivals', { scope: this.scope(), limit: 15 }));
-      if (this.latest.isCurrent(ticket)) this.data.set(res);
+      if (!this.latest.isCurrent(ticket)) return;
+      this.data.set(res);
+      if (!this.mapReady()) {
+        await this.registerMap();
+        if (this.latest.isCurrent(ticket)) this.mapReady.set(true);
+      }
     } catch (err) {
       if (!this.latest.isCurrent(ticket)) return;
       this.error.set(apiMessage(err, 'No se pudo actualizar el radar de llegadas.'));

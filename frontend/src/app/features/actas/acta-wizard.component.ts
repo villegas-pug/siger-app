@@ -1,7 +1,7 @@
 // Wizard de Acta Digital PS / Perfilamiento Secundario (acta-digital-wizard.js, acta-manual-v337.js). Campos desde acta-schema.ts.
-import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, apiFieldErrors, apiMessage } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -35,6 +36,8 @@ const AUTOSAVE_MS = 1200;
 })
 export class ActaWizardComponent implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -67,6 +70,15 @@ export class ActaWizardComponent implements OnInit, OnDestroy {
   protected readonly form = new FormGroup(
     Object.fromEntries(ACTA_FORM_KEYS.map((k) => [k, new FormControl('', { nonNullable: true })])) as Record<ActaFormKey, FormControl<string>>,
   );
+  private readonly controlKeys = new Map<AbstractControl, ActaFormKey>(
+    ACTA_FORM_KEYS.map((key) => [this.form.controls[key], key]),
+  );
+  protected readonly fieldMatcher: ErrorStateMatcher = {
+    isErrorState: (control) => {
+      const key = control ? this.controlKeys.get(control) : undefined;
+      return key !== undefined && !!this.err(key);
+    },
+  };
   protected readonly readOnly = computed(() => this.mode() === 'view');
   protected readonly isLastStep = computed(() => this.step() === this.steps.length - 1);
   protected readonly canEdit = computed(() => this.mode() !== 'view' && (this.mode() !== 'correct' || this.session.canCorrectIssued()));
@@ -354,12 +366,8 @@ export class ActaWizardComponent implements OnInit, OnDestroy {
   private validateForIssue(): boolean {
     const v = this.form.getRawValue() as unknown as ActaForm;
     const result = validateActaForIssue(v, this.blank());
-    this.fieldErrors.set(result.fieldErrors);
+    this.showFieldErrors(Object.fromEntries(Object.entries(result.fieldErrors).map(([key, message]) => [key, [message]])));
     this.issues.set(result.ok ? [] : [result.summary]);
-    if (!result.ok) {
-      const first = Object.keys(result.fieldErrors)[0];
-      this.step.set(this.stepOf(first as ActaFormKey));
-    }
     return result.ok;
   }
 
@@ -371,7 +379,7 @@ export class ActaWizardComponent implements OnInit, OnDestroy {
   async issue(): Promise<void> {
     if (this.mode() === 'correct') return this.askReason.set(true);
     if (!this.blank() && !this.validateForIssue()) {
-      this.banner.set({ tone: 'error', text: 'No se puede emitir el acta. Revise los campos marcados.' });
+      this.banner.set(null);
       return;
     }
     this.busy.set(true);
@@ -391,7 +399,7 @@ export class ActaWizardComponent implements OnInit, OnDestroy {
     } catch (err) {
       const fe = apiFieldErrors(err);
       this.banner.set({ tone: 'error', text: `No se pudo emitir: ${apiMessage(err)}` });
-      if (Object.keys(fe).length) this.fieldErrors.set(Object.fromEntries(Object.entries(fe).map(([k, v]) => [k, v[0]])) as Partial<Record<ActaFormKey, string>>);
+      if (Object.keys(fe).length) this.showFieldErrors(fe);
     } finally {
       this.busy.set(false);
     }
@@ -425,8 +433,36 @@ export class ActaWizardComponent implements OnInit, OnDestroy {
 
   // ---------- Navegación y documentos ----------
 
+  clearFieldError(key: ActaFormKey): void {
+    if (!this.err(key)) return;
+    this.fieldErrors.update((errors) => {
+      const next = { ...errors };
+      delete next[key];
+      return next;
+    });
+  }
+
+  private showFieldErrors(errors: Record<string, string[]>): void {
+    this.fieldErrors.set(Object.fromEntries(Object.entries(errors).map(([key, messages]) => [key, messages[0]])));
+    const first = Object.keys(errors)[0] as ActaFormKey | undefined;
+    if (first) {
+      this.step.set(this.stepOf(first));
+      this.focusStep(first);
+    }
+  }
+
+  private focusStep(field?: ActaFormKey): void {
+    afterNextRender(() => {
+      const host = this.host.nativeElement;
+      host.querySelector('.step.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const control = field ? host.querySelector<HTMLElement>('[data-acta-field="' + CSS.escape(field) + '"]') : null;
+      (control ?? host.querySelector<HTMLElement>('.step-head h2'))?.focus();
+    }, { injector: this.injector });
+  }
+
   go(i: number): void {
     this.step.set(Math.max(0, Math.min(this.steps.length - 1, i)));
+    this.focusStep();
   }
 
   next(): void {

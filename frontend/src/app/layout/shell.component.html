@@ -1,62 +1,73 @@
-<mat-sidenav-container class="shell">
+<mat-sidenav-container class="shell" [autosize]="isDesktop()">
   <mat-sidenav
-    class="sidebar"
+    class="sidebar" id="siger-menu"
     [mode]="isDesktop() ? 'side' : 'over'"
     [opened]="isDesktop() || drawerOpen()"
-    [class.collapsed]="collapsed() && isDesktop()"
+    [class.collapsed]="isRail()"
     (closedStart)="drawerOpen.set(false)"
   >
-    <div class="brand-strip" aria-hidden="true"></div>
-    <div class="brand">
-      <div class="brand-card">
-        <img [src]="collapsed() && isDesktop() ? 'brand/migraciones-emblema.png' : 'brand/migraciones-logo.png'" alt="Migraciones" />
-      </div>
-      @if (!(collapsed() && isDesktop())) {
-        <div class="brand-title">Sistema Inteligente de Perfilamiento</div>
-      }
-    </div>
-
-    <nav aria-label="Menú principal">
-      @for (group of menu(); track group.section) {
-        <div class="section-label" [class.hidden]="collapsed() && isDesktop()">{{ group.section }}</div>
-        @for (item of group.items; track item.key) {
-          <a
-            class="nav-item"
-            [routerLink]="item.path"
-            [queryParams]="item.queryParams ?? null"
-            [fragment]="item.fragment"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-            [matTooltip]="collapsed() && isDesktop() ? item.label : ''"
-            (click)="navigate()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-            <span class="nav-text">
-              <span class="nav-label">{{ item.label }}</span>
-              @if (item.hint) {
-                <span class="nav-hint">{{ item.hint }}</span>
-              }
-            </span>
-          </a>
+    <div class="sidebar-layout">
+      <div class="brand-strip" aria-hidden="true"></div>
+      <div class="brand">
+        <div class="brand-card">
+          <img [src]="isRail() ? 'brand/migraciones-emblema.png' : 'brand/migraciones-logo.png'" alt="Migraciones" />
+        </div>
+        @if (!isRail()) {
+          <div class="brand-title">Sistema Inteligente de Perfilamiento</div>
         }
-      }
-    </nav>
+      </div>
 
-    <div class="sidebar-foot">
-      <span class="status-dot"></span>
-      @if (!(collapsed() && isDesktop())) {
-        <span>Sistema operativo</span>
-      }
-      <button mat-icon-button type="button" class="dock" (click)="toggleCollapsed()" [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Compactar menú'">
-        <span class="material-symbols-outlined">{{ collapsed() ? 'chevron_right' : 'chevron_left' }}</span>
-      </button>
+      <nav aria-label="Menú principal" class="menu-scroll">
+        @for (group of menu(); track group.section; let i = $index) {
+          <div class="nav-group">
+            @if (group.section !== 'Inicio' && !isRail()) {
+              <button type="button" class="section-toggle" [attr.aria-expanded]="groupOpen(group.section)" [attr.aria-controls]="'menu-section-' + i" (click)="toggleGroup(group.section)">
+                <span>{{ group.section }}</span>
+                <span class="material-symbols-outlined" aria-hidden="true">{{ groupOpen(group.section) ? 'expand_less' : 'expand_more' }}</span>
+              </button>
+            }
+            <div [id]="'menu-section-' + i" [hidden]="!groupOpen(group.section)">
+              @for (item of group.items; track item.key) {
+                <a
+                  class="nav-item"
+                  [routerLink]="item.path"
+                  [queryParams]="item.queryParams ?? null"
+                  [fragment]="item.fragment"
+                  [class.active]="activeModule() === item.key"
+                  [attr.aria-current]="activeModule() === item.key ? (item.fragment ? 'location' : 'page') : null"
+                  [attr.aria-label]="isRail() ? item.label : null"
+                  [matTooltip]="isRail() ? item.label : ''"
+                  (click)="navigate($event, item.fragment)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+                  <span class="nav-text">
+                    <span class="nav-label">{{ item.label }}</span>
+                    @if (item.hint) { <span class="nav-hint">{{ item.hint }}</span> }
+                  </span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+      </nav>
+
+      <div class="sidebar-foot">
+        @if (!isRail()) {
+          <span class="sidebar-status"><span class="status-dot" aria-hidden="true"></span>Sistema operativo</span>
+        }
+        @if (isDesktop()) {
+          <button mat-icon-button type="button" class="dock" (click)="toggleCollapsed()" [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Compactar menú'">
+            <span class="material-symbols-outlined">{{ collapsed() ? 'chevron_right' : 'chevron_left' }}</span>
+          </button>
+        }
+      </div>
     </div>
   </mat-sidenav>
 
-  <mat-sidenav-content class="main">
+  <mat-sidenav-content class="main" #contentScroller>
     <header class="topbar">
       @if (!isDesktop()) {
-        <button mat-icon-button type="button" (click)="drawerOpen.set(!drawerOpen())" aria-label="Abrir menú">
+        <button mat-icon-button type="button" (click)="drawerOpen.set(!drawerOpen())" aria-label="Abrir menú" aria-controls="siger-menu" [attr.aria-expanded]="drawerOpen()">
           <span class="material-symbols-outlined">menu</span>
         </button>
       }
@@ -64,7 +75,7 @@
       <span class="topbar-title">Sistema Inteligente de Perfilamiento</span>
       <app-topbar-tools />
 
-      <button mat-stroked-button type="button" class="user-btn" [matMenuTriggerFor]="userMenu">
+      <button mat-stroked-button type="button" class="user-btn" [matMenuTriggerFor]="userMenu" [attr.aria-label]="'Cuenta: ' + (user()?.fullName ?? '') + ' · ' + (user()?.roleLabel ?? '')">
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
         <span class="user-meta">
           <span class="user-name">{{ user()?.fullName }}</span>
@@ -89,7 +100,7 @@
       </mat-menu>
     </header>
 
-    <main class="content">
+    <main class="content" id="contenido-principal" tabindex="-1">
       <router-outlet />
     </main>
 

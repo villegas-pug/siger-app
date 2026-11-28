@@ -1,40 +1,56 @@
 <section class="panel radar" id="radar" aria-labelledby="radar-title" [class.is-fs]="fullscreen()">
-  <div class="panel-head">
+  <div class="panel-head radar-head">
     <div>
       <h2 id="radar-title">Radar de llegadas {{ scope() === 'internacional' ? 'internacionales' : 'nacionales' }} a Lima</h2>
-      <p class="muted small">Top 15 {{ scope() === 'internacional' ? 'internacionales' : 'nacionales' }} más próximos a aterrizar en LIM.</p>
+      <p>Hasta 15 vuelos, ordenados por proximidad al aterrizaje.</p>
+      <p class="updated" aria-live="polite">
+        @if (loading()) { Actualizando llegadas… }
+        @else if (data(); as d) {
+          Actualizado a las <time [attr.datetime]="d.generatedAt">{{ fmtTime(d.generatedAt) }}</time> · hora de Lima
+        }
+      </p>
     </div>
-    <div class="row">
+    <div class="radar-actions">
       <mat-button-toggle-group [value]="scope()" (change)="setScope($event.value)" aria-label="Alcance del radar">
         <mat-button-toggle value="internacional">Internacionales</mat-button-toggle>
         <mat-button-toggle value="nacional">Nacionales</mat-button-toggle>
       </mat-button-toggle-group>
       <button mat-stroked-button type="button" (click)="load()" [disabled]="loading()">{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
       <button mat-stroked-button type="button" (click)="toggleFullscreen()" [attr.aria-pressed]="fullscreen()" title="Pantalla completa (Alt+F, Esc para salir)">
-        <span class="material-symbols-outlined">{{ fullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">{{ fullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</span>
         {{ fullscreen() ? 'Salir' : 'Pantalla completa' }}
       </button>
     </div>
   </div>
 
-  <div class="legend small">
-    <span><i class="dot plane"></i>Avión en aproximación</span>
-    <span><i class="dot risk"></i>Riesgo alto</span>
-    <span><i class="dot hub"></i>Hub LIM</span>
-    <span><i class="dot trail"></i>Estela de ruta</span>
-  </div>
-
-  <div class="map-wrap">
-    @if (error()) {
-      <div class="notice error" role="alert">{{ error() }}</div>
+  @if (data(); as d) {
+    @if (d.scope !== scope()) {
+      <p class="muted small">Se muestran las últimas llegadas del alcance {{ d.scope }}.</p>
     }
+    <div class="stats" role="group" aria-label="Resumen de llegadas">
+      <span><strong>{{ d.stats.flights }}</strong>Vuelos en radar</span>
+      <span><strong>{{ nf(d.stats.passengers) }}</strong>Pasajeros</span>
+      <span><strong>{{ d.stats.inOperation }}</strong>En operación</span>
+      <span class="attention"><strong>{{ d.stats.highRisk }}</strong>Riesgo alto</span>
+    </div>
+  }
+  @if (error()) {
+    <div class="notice error row" role="alert">
+      <span>{{ error() }}</span>
+      <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
+    </div>
+  }
+
+  <div class="radar-body">
+  <div class="map-panel">
+  <div class="map-wrap">
     <div class="toolbar" role="toolbar" aria-label="Controles del mapa">
       <button mat-icon-button type="button" (click)="zoom(1)" aria-label="Acercar"><span class="material-symbols-outlined">add</span></button>
       <button mat-icon-button type="button" (click)="zoom(-1)" aria-label="Alejar"><span class="material-symbols-outlined">remove</span></button>
       <button mat-stroked-button type="button" (click)="centerLim()">LIM</button>
       <button mat-stroked-button type="button" (click)="fitAll()">Ajustar</button>
-      <button mat-stroked-button type="button" [class.on]="showTrails()" (click)="toggleTrails()">Estelas</button>
-      <button mat-stroked-button type="button" [class.on]="showLabels()" (click)="toggleLabels()">Etiquetas</button>
+      <button mat-stroked-button type="button" [class.on]="showTrails()" [attr.aria-pressed]="showTrails()" (click)="toggleTrails()">Estelas</button>
+      <button mat-stroked-button type="button" [class.on]="showLabels()" [attr.aria-pressed]="showLabels()" (click)="toggleLabels()">Etiquetas</button>
     </div>
     @if (options(); as opt) {
       <div echarts [options]="opt" (chartInit)="onInit($event)" class="map" role="img" aria-label="Mapa de aproximaciones a Lima"></div>
@@ -46,27 +62,43 @@
     }
   </div>
 
-  <div class="side">
+  <div class="legend small">
+    <span><i class="dot plane"></i>Avión en aproximación</span>
+    <span><i class="dot risk"></i>Riesgo alto</span>
+    <span><i class="dot hub"></i>Hub LIM</span>
+    <span><i class="dot trail"></i>Estela de ruta</span>
+  </div>
+
+  </div>
+  <section class="arrivals" aria-labelledby="arrivals-title">
+    <div class="arrivals-head">
+      <h3 id="arrivals-title">Próximas llegadas</h3>
+      @if (data(); as d) { <span class="small muted">{{ d.count }} vuelos</span> }
+    </div>
     @if (data(); as d) {
-      <div class="stats">
-        <span><strong>{{ d.stats.flights }}</strong> En radar</span>
-        <span><strong>{{ nf(d.stats.passengers) }}</strong> Pasajeros</span>
-        <span><strong>{{ d.stats.inOperation }}</strong> En operación</span>
-        <span><strong>{{ d.stats.highRisk }}</strong> Riesgo alto</span>
-      </div>
       @if (!d.flights.length) {
         <p class="muted small">No hay llegadas próximas a LIM en la ventana actual.</p>
       } @else {
-        <ol class="ranked">
+        <ol class="ranked" tabindex="0" aria-label="Vuelos ordenados por tiempo estimado de llegada">
           @for (f of d.flights; track f.id) {
             <li>
-              <span class="rank">{{ $index + 1 }}</span>
-              <span class="rank-main"><strong>{{ f.flight }}</strong><span class="small muted">{{ f.origin }} · {{ f.originName }} · {{ f.status }}</span></span>
-              <span class="rank-eta"><span class="pill {{ riskClass(f.risk) }}">{{ f.risk }}</span><span class="small">{{ etaLabel(f.minutesToLanding) }}</span></span>
+              <span class="rank" aria-hidden="true">{{ $index + 1 }}</span>
+              <span class="rank-main">
+                <strong>{{ f.flight }} <span class="origin">{{ f.origin }} → LIM</span></strong>
+                <span class="airport small muted">{{ f.originName }}</span>
+                <span class="small muted">{{ f.status }}</span>
+              </span>
+              <span class="rank-eta">
+                <strong>{{ etaLabel(f.minutesToLanding) }}</strong>
+                <span class="pill {{ riskClass(f.risk) }}">{{ f.risk }}</span>
+              </span>
             </li>
           }
         </ol>
       }
+    } @else if (loading()) {
+      <p class="small muted" role="status">Consultando próximas llegadas…</p>
     }
+  </section>
   </div>
 </section>

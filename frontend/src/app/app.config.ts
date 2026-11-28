@@ -11,6 +11,7 @@ import { MockDb } from './mock/db/mock-db';
 import { resumeSyncJobs } from './mock/api/flights.api';
 import { buildSeed } from './mock/seed';
 import { SessionService } from './core/auth/session.service';
+import { ResponsiveUiService } from './core/layout/responsive-ui.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -24,6 +25,7 @@ export const appConfig: ApplicationConfig = {
       // Las dependencias se obtienen antes de cualquier await (inject solo funciona en contexto de inyección).
       const db = inject(MockDb);
       const session = inject(SessionService);
+      inject(ResponsiveUiService).start();
       return (async () => {
         await db.init(() => buildSeed());
         db.installUnloadFlush();

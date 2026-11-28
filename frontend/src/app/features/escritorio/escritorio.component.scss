@@ -32,3 +32,9 @@ table.grid td.dirty { background: #cffafe; }
 .cell-input { width: 100%; min-width: 120px; border: 1px solid #38bdf8; border-radius: 4px; padding: 3px 6px; font: inherit; }
 .dirty-card { border-color: #38bdf8; background: #f0fdff; }
 .card-actions { display: flex; }
+
+.cell-trigger {
+  width: 100%; padding: 3px 4px; border: 0; border-radius: 4px; background: transparent;
+  text-align: left; color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; cursor: cell;
+}
+.cell-trigger:hover { background: #eff6ff; }

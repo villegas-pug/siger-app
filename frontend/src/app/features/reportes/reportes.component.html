@@ -1,62 +1,97 @@
-<div class="page">
-  <header class="page-head">
-    <div>
-      <h1>{{ titles[tab()] }}</h1>
-      <p class="lead">Indicadores de riesgo, volúmenes de perfilamiento y gráficos del periodo seleccionado en la barra superior.</p>
+<div class="page report">
+  <header class="page-head report-head">
+    <div><h1>{{ titles[tab()] }}</h1></div>
+    <div class="actions">
+      @switch (tab()) {
+        @case ('escritorio') { @if (session.can('escritorio')) { <a mat-stroked-button routerLink="/escritorio">Ver consolidados</a> } }
+        @case ('estandar') { @if (session.can('estandar')) { <a mat-stroked-button routerLink="/estandar">Ver cargas de vuelo</a> } }
+        @case ('secundario') { @if (session.can('actas')) { <a mat-stroked-button routerLink="/actas">Ver histórico de actas</a> } }
+        @case ('riesgo') { @if (session.can('casos_riesgo')) { <a mat-stroked-button routerLink="/riesgo">Ver casos de riesgo</a> } }
+        @case ('volumenes') { @if (session.can('actas')) { <a mat-stroked-button routerLink="/actas">Ver actas</a> } }
+        @case ('graficos') { @if (session.can('reportes')) { <a mat-stroked-button routerLink="/reportes" fragment="volumenes">Ver producción diaria</a> } }
+      }
     </div>
   </header>
 
   <section class="panel period" aria-label="Periodo del reporte">
-    <span class="pill info">Periodo {{ fmtDate(data()?.period?.from ?? period.from()) }} — {{ fmtDate(data()?.period?.to ?? period.to()) }}</span>
-    <span class="small muted">
-      @if (loading()) { Consultando… } @else if (error()) { <span class="err">{{ error() }}</span> } @else if (data(); as d) { {{ d.period.days }} día(s) · actualizado }
-    </span>
-    <span class="spacer"></span>
-    <button mat-stroked-button type="button" (click)="quick(1)">Hoy</button>
-    <button mat-stroked-button type="button" (click)="quick(7)">Últimos 7 días</button>
-    <button mat-stroked-button type="button" (click)="quick(30)">Últimos 30 días</button>
+    <div class="period-value">
+      <span class="small muted">Periodo del reporte</span>
+      <strong>{{ fmtDate(data()?.period?.from ?? period.from()) }} — {{ fmtDate(data()?.period?.to ?? period.to()) }}</strong>
+      <span class="small muted" role="status">
+        @if (loading()) { Consultando… }
+        @else if (error() && data()) { Últimos datos disponibles }
+        @else if (data(); as d) { {{ d.period.days }} {{ d.period.days === 1 ? 'día' : 'días' }} }
+      </span>
+    </div>
+    <div class="presets" role="group" aria-label="Periodos rápidos">
+      <button mat-stroked-button type="button" [attr.aria-pressed]="quickActive(1)" (click)="quick(1)">Hoy</button>
+      <button mat-stroked-button type="button" [attr.aria-pressed]="quickActive(7)" (click)="quick(7)">Últimos 7 días</button>
+      <button mat-stroked-button type="button" [attr.aria-pressed]="quickActive(30)" (click)="quick(30)">Últimos 30 días</button>
+    </div>
   </section>
 
-  <nav class="tabs" role="tablist" aria-label="Tableros">
+  <div class="tabs" role="tablist" aria-label="Tableros">
     @for (t of tabs(); track t.key) {
-      <button type="button" role="tab" [class.active]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
+      <button type="button" role="tab" [id]="'report-tab-' + t.key" aria-controls="report-panel"
+        [attr.tabindex]="tab() === t.key ? 0 : -1" [attr.aria-selected]="tab() === t.key"
+        [class.active]="tab() === t.key" (keydown)="selectTab($event)" (click)="setTab(t.key)">{{ t.label }}</button>
     }
-  </nav>
+  </div>
 
-  @if (filters().length) {
-    <div class="chips" aria-label="Filtros aplicados">
-      <span class="small muted">Filtros:</span>
-      @for (f of filters(); track f.dim) {
-        <button type="button" class="chip" (click)="removeFilter(f)" [attr.aria-label]="'Quitar filtro ' + dimLabel[f.dim] + ' ' + f.value">{{ dimLabel[f.dim] }}: {{ f.value }} ✕</button>
+  @if (filterGroups().length) {
+    <section class="panel report-filters" aria-label="Filtros cruzados">
+      <details>
+        <summary>Filtros cruzados @if (filters().length) { <span class="pill info">{{ filters().length }}</span> }</summary>
+        <div class="filter-selects">
+          @for (group of filterGroups(); track group.dim) {
+            <label>{{ dimLabel[group.dim] }}
+              <select [value]="selected(group.dim)" (change)="setFilter(group.dim, $event)" [disabled]="!group.values.length">
+                <option value="">Todos</option>
+                @for (value of group.values; track value) { <option [value]="value">{{ value }}</option> }
+              </select>
+            </label>
+          }
+        </div>
+      </details>
+      @if (filters().length) {
+        <div class="chips" aria-label="Filtros aplicados">
+          @for (f of filters(); track f.dim) {
+            <button type="button" class="chip" (click)="removeFilter(f)" [attr.aria-label]="'Quitar filtro ' + dimLabel[f.dim] + ' ' + f.value">{{ dimLabel[f.dim] }}: {{ f.value }} <span aria-hidden="true">×</span></button>
+          }
+          <button mat-button type="button" (click)="filters.set([])">Quitar todos</button>
+        </div>
+        <p class="small muted filter-result" role="status">{{ filteredCount() }} registros en los indicadores, gráficos y tablas del tablero.</p>
+      } @else {
+        <p class="small muted filter-result">Seleccione un valor aquí o en una barra interactiva para filtrar el tablero.</p>
       }
-      <button mat-button type="button" (click)="filters.set([])">Quitar todos</button>
+    </section>
+  }
+
+  @if (error()) {
+    <div class="notice error row" role="alert">
+      <span>{{ error() }}</span><button mat-stroked-button type="button" (click)="retry()">Reintentar</button>
     </div>
   }
-  @if (['escritorio', 'estandar', 'secundario'].includes(tab())) {
-    <p class="small muted hint">Haga clic en una barra o sector para filtrar todo el tablero por ese valor.</p>
-  }
-
-  @if (error() && !data()) {
-    <div class="notice error" role="alert">{{ error() }}</div>
-  } @else if (!data()) {
+  <div class="report-panel" id="report-panel" role="tabpanel" [attr.aria-labelledby]="'report-tab-' + tab()" tabindex="0">
+  @if (!data() && !error()) {
     <div class="kpis">@for (i of [1,2,3,4]; track i) { <div class="panel skeleton kpi-sk"></div> }</div>
-  } @else {
+  } @else if (data()) {
     @switch (tab()) {
       @case ('escritorio') {
         @if (esc(); as e) {
-          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi"><span class="code">{{ k.code }}</span><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           @if (escCharts(); as c) {
             <div class="charts">
-              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
-              <section class="panel"><h2>Tendencia diaria</h2><div echarts class="chart" [initOpts]="svg" [options]="c.tendencia"></div></section>
-              <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
-              <section class="panel"><h2>Ciudad de procedencia</h2><div echarts class="chart" [initOpts]="svg" [options]="c.ciudad" (chartClick)="onChart('ciudad', $event)"></div></section>
-              <section class="panel"><h2>Nacionalidad</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
-              <section class="panel"><h2>Rango de edad</h2><div echarts class="chart" [initOpts]="svg" [options]="c.edad" (chartClick)="onChart('edad', $event)"></div></section>
-              <section class="panel"><h2>Aerolínea / vuelo (top 10)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.aerolinea" (chartClick)="onChart('aerolinea', $event)"></div></section>
+              <section class="panel wide"><h2>Tendencia diaria</h2><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.riesgoVsNo.length)" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
+              <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.sexo.length)" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
+              <section class="panel"><h2>Ciudad de procedencia</h2><div echarts class="chart" [style.height.px]="chartHeight(e.ciudad.length)" [initOpts]="svg" [options]="c.ciudad" (chartClick)="onChart('ciudad', $event)"></div></section>
+              <section class="panel"><h2>Nacionalidad</h2><div echarts class="chart" [style.height.px]="chartHeight(e.nacionalidad.length)" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
+              <section class="panel"><h2>Rango de edad</h2><div echarts class="chart" [style.height.px]="chartHeight(e.edad.length)" [initOpts]="svg" [options]="c.edad" (chartClick)="onChart('edad', $event)"></div></section>
+              <section class="panel"><h2>Aerolínea / vuelo (top 10)</h2><div echarts class="chart" [style.height.px]="chartHeight(e.aerolinea.length)" [initOpts]="svg" [options]="c.aerolinea" (chartClick)="onChart('aerolinea', $event)"></div></section>
             </div>
           }
-          <div class="grid grid-2">
+          <div class="grid grid-2 report-details">
             <section class="panel">
               <h2>Productividad por analista</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Analista</th><th class="num">Perfilamientos</th><th class="num">Días</th><th class="num">Por día</th></tr></thead>
@@ -72,39 +107,40 @@
       }
       @case ('estandar') {
         @if (est(); as e) {
-          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi"><span class="code">{{ k.code }}</span><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
-          @if (estCharts(); as c) {
-            <div class="charts">
-              <section class="panel"><h2>Por tipo de movimiento</h2><div echarts class="chart" [initOpts]="svg" [options]="c.movimiento" (chartClick)="onChart('movimiento', $event)"></div></section>
-              <section class="panel"><h2>Por nivel de riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nivel" (chartClick)="onChart('nivel', $event)"></div></section>
-              <section class="panel"><h2>Derivados vs no</h2><div echarts class="chart" [initOpts]="svg" [options]="c.derivados"></div></section>
-              <section class="panel"><h2>Derivados por sexo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.derivSexo" (chartClick)="onChart('sexo', $event)"></div></section>
-              <section class="panel"><h2>Derivados por nacionalidad</h2><div echarts class="chart" [initOpts]="svg" [options]="c.derivNacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
-              <section class="panel"><h2>Nivel × movimiento</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nivelMovimiento"></div></section>
-              <section class="panel"><h2>Motivos de no derivación (Alto/Extremo)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.motivos"></div></section>
-            </div>
-          }
-          <section class="panel">
+          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <section class="panel attention">
             <h2>Calidad · Alto/Extremo sin derivar</h2>
             <p class="small muted">Listado para revisión del coordinador.</p>
             <div class="table-wrap"><table class="data"><thead><tr><th>Documento</th><th>Nombre</th><th>Nivel</th><th>Zona</th><th>Motivo</th></tr></thead>
               <tbody>@for (r of e.calidad; track $index) { <tr><td>{{ r.documento }}</td><td>{{ r.nombre }}</td><td><span class="pill high">{{ r.conclusion }}</span></td><td>{{ r.zona }}</td><td>{{ r.motivo || '—' }}</td></tr> } @empty { <tr><td colspan="5" class="empty">Sin pendientes.</td></tr> }</tbody></table></div>
           </section>
+          @if (estCharts(); as c) {
+            <div class="charts">
+              <section class="panel"><h2>Por tipo de movimiento</h2><div echarts class="chart" [style.height.px]="chartHeight(e.movimiento.length)" [initOpts]="svg" [options]="c.movimiento" (chartClick)="onChart('movimiento', $event)"></div></section>
+              <section class="panel"><h2>Por nivel de riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.nivel.length)" [initOpts]="svg" [options]="c.nivel" (chartClick)="onChart('nivel', $event)"></div></section>
+              <section class="panel"><h2>Derivados vs no</h2><div echarts class="chart" [style.height.px]="chartHeight(e.derivados.length)" [initOpts]="svg" [options]="c.derivados"></div></section>
+              <section class="panel"><h2>Derivados por sexo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.derivSexo.length)" [initOpts]="svg" [options]="c.derivSexo" (chartClick)="onChart('sexo', $event)"></div></section>
+              <section class="panel"><h2>Derivados por nacionalidad</h2><div echarts class="chart" [style.height.px]="chartHeight(e.derivNacionalidad.length)" [initOpts]="svg" [options]="c.derivNacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
+              <section class="panel"><h2>Nivel × movimiento</h2><div echarts class="chart" [style.height.px]="chartHeight(e.nivelMovimiento.movimientos.length + 1)" [initOpts]="svg" [options]="c.nivelMovimiento"></div></section>
+              <section class="panel"><h2>Motivos de no derivación (Alto/Extremo)</h2><div echarts class="chart" [style.height.px]="chartHeight(e.motivosNoDerivacion.length)" [initOpts]="svg" [options]="c.motivos"></div></section>
+            </div>
+          }
         }
       }
       @case ('secundario') {
         @if (sec(); as s) {
-          <div class="kpis">@for (k of s.kpis; track k.code) { <article class="panel kpi"><span class="code">{{ k.code }}</span><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="kpis">@for (k of s.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           @if (secCharts(); as c) {
             <div class="charts">
-              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
-              <section class="panel"><h2>Casos y tasa por origen</h2><div echarts class="chart" [initOpts]="svg" [options]="c.origen" (chartClick)="onChart('origen', $event)"></div></section>
-              <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
-              <section class="panel"><h2>Nacionalidad (top 6)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
-              <section class="panel"><h2>Acciones adoptadas</h2><div echarts class="chart" [initOpts]="svg" [options]="c.acciones"></div></section>
-              <section class="panel"><h2>Aerolínea</h2><div echarts class="chart" [initOpts]="svg" [options]="c.aerolinea" (chartClick)="onChart('aerolinea', $event)"></div></section>
-              <section class="panel"><h2>Rango de edad (riesgo)</h2><div echarts class="chart" [initOpts]="svg" [options]="c.edad" (chartClick)="onChart('edad', $event)"></div></section>
-              <section class="panel"><h2>Tendencia diaria</h2><div echarts class="chart" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel wide"><h2>Tendencia diaria</h2><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(s.riesgoVsNo.length)" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
+              <section class="panel origin-chart"><h2>Casos por origen</h2><div echarts class="chart" [style.height.px]="chartHeight(s.porOrigen.length)" [initOpts]="svg" [options]="c.origen" (chartClick)="onChart('origen', $event)"></div></section>
+              <section class="panel origin-chart"><h2>Tasa de riesgo por origen</h2><div echarts class="chart" [style.height.px]="chartHeight(s.porOrigen.length)" [initOpts]="svg" [options]="c.tasaOrigen" (chartClick)="onChart('origen', $event)"></div></section>
+              <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [style.height.px]="chartHeight(s.sexo.length)" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
+              <section class="panel"><h2>Nacionalidad (top 6)</h2><div echarts class="chart" [style.height.px]="chartHeight(s.nacionalidad.length)" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
+              <section class="panel"><h2>Acciones adoptadas</h2><div echarts class="chart" [style.height.px]="chartHeight(s.acciones.length)" [initOpts]="svg" [options]="c.acciones"></div></section>
+              <section class="panel"><h2>Aerolínea</h2><div echarts class="chart" [style.height.px]="chartHeight(s.aerolinea.length)" [initOpts]="svg" [options]="c.aerolinea" (chartClick)="onChart('aerolinea', $event)"></div></section>
+              <section class="panel"><h2>Rango de edad (riesgo)</h2><div echarts class="chart" [style.height.px]="chartHeight(s.edad.length)" [initOpts]="svg" [options]="c.edad" (chartClick)="onChart('edad', $event)"></div></section>
             </div>
           }
           <section class="panel">
@@ -116,7 +152,7 @@
       }
       @case ('riesgo') {
         @if (rsk(); as r) {
-          <div class="kpis">@for (k of r.kpis; track k.code) { <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="kpis">@for (k of r.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           <div class="grid grid-2">
             <section class="panel"><h2>Pasajeros priorizados</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Pasajero</th><th>Documento</th><th>Nacionalidad</th><th>Vuelo</th><th>Riesgo</th><th class="num">Score</th></tr></thead>
@@ -139,7 +175,7 @@
       }
       @case ('volumenes') {
         @if (vol(); as v) {
-          <div class="kpis">@for (k of v.kpis; track k.code) { <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="kpis">@for (k of v.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           <div class="grid grid-2">
             <section class="panel"><h2>Producción diaria</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Fecha</th><th class="num">Escritorio</th><th class="num">Estándar</th><th class="num">Secundario</th><th class="num">Actas emitidas</th></tr></thead>
@@ -157,20 +193,26 @@
       }
       @case ('graficos') {
         @if (gra(); as g) {
-          <div class="kpis">@for (k of g.kpis; track k.code) { <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span><span class="small muted">{{ k.hint }}</span></article> }</div>
+          <div class="kpis">@for (k of g.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           @if (graCharts(); as c) {
             <div class="charts">
-              <section class="panel wide"><h2>Tendencia operativa</h2><div echarts class="chart" [initOpts]="svg" [options]="c.tendencia"></div></section>
-              <section class="panel"><h2>Distribución de riesgo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.distribucion"></div></section>
-              <section class="panel"><h2>Volúmenes de perfilamiento</h2><div echarts class="chart" [initOpts]="svg" [options]="c.volumenes"></div></section>
-              <section class="panel"><h2>Resultado de actas</h2><div echarts class="chart" [initOpts]="svg" [options]="c.resultado"></div></section>
-              <section class="panel"><h2>Rangos de score</h2><div echarts class="chart" [initOpts]="svg" [options]="c.rangos"></div></section>
-              <section class="panel"><h2>Top nacionalidades</h2><div echarts class="chart" [initOpts]="svg" [options]="c.nacionalidades"></div></section>
-              <section class="panel"><h2>Casos de riesgo por tipo</h2><div echarts class="chart" [initOpts]="svg" [options]="c.casos"></div></section>
+              <section class="panel wide"><h2>Tendencia operativa</h2>
+                <div class="trend-pair">
+                  <div><h3>Pasajeros y riesgo alto</h3><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></div>
+                  <div><h3>Actas emitidas</h3><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendenciaActas"></div></div>
+                </div>
+              </section>
+              <section class="panel"><h2>Distribución de riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(g.distribucion.length)" [initOpts]="svg" [options]="c.distribucion"></div></section>
+              <section class="panel"><h2>Volúmenes de perfilamiento</h2><div echarts class="chart" [style.height.px]="chartHeight(g.volumenes.length)" [initOpts]="svg" [options]="c.volumenes"></div></section>
+              <section class="panel"><h2>Resultado de actas</h2><div echarts class="chart" [style.height.px]="chartHeight(g.resultadoActas.length)" [initOpts]="svg" [options]="c.resultado"></div></section>
+              <section class="panel"><h2>Rangos de score</h2><div echarts class="chart" [style.height.px]="chartHeight(g.rangosScore.length)" [initOpts]="svg" [options]="c.rangos"></div></section>
+              <section class="panel"><h2>Top nacionalidades</h2><div echarts class="chart" [style.height.px]="chartHeight(g.nacionalidades.length)" [initOpts]="svg" [options]="c.nacionalidades"></div></section>
+              <section class="panel"><h2>Casos de riesgo por tipo</h2><div echarts class="chart" [style.height.px]="chartHeight(g.casosTipo.length)" [initOpts]="svg" [options]="c.casos"></div></section>
             </div>
           }
         }
       }
     }
   }
+  </div>
 </div>

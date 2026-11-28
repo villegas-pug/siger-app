@@ -42,7 +42,7 @@
     @if (!rows().length) {
       <p class="empty">{{ meta() ? 'No hay pasajeros para mostrar.' : 'Busque un vuelo para ver sus pasajeros.' }}</p>
     } @else if (viewport.isDesktop()) {
-      <div class="grid-wrap">
+      <div class="grid-wrap" tabindex="0" role="region" aria-label="Grilla de pasajeros del vuelo">
         <table class="data grid">
           <thead>
             <tr>
@@ -139,7 +139,7 @@
         <div><h2 id="review-title">Revisión · {{ rv.batch.flightCode }} · {{ fmtDate(rv.batch.flightDate) }}</h2><p>{{ rv.rows.length }} pasajeros · estado {{ rv.batch.status }} · {{ rv.batch.importedBy }}</p></div>
         <button mat-button type="button" (click)="review.set(null)">Cerrar revisión</button>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Revisión de la carga seleccionada">
         <table class="data review">
           <thead><tr><th>Pasajero</th><th>Documento</th><th>Nacionalidad</th><th>Conclusión</th><th>Acción</th></tr></thead>
           <tbody>

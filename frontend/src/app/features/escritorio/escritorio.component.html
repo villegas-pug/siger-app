@@ -153,7 +153,7 @@
       @if (!d.items.length) {
         <p class="empty">Sin filas para el filtro actual.</p>
       } @else if (viewport.isDesktop()) {
-        <div class="grid-wrap">
+        <div class="grid-wrap" tabindex="0" role="region" aria-label="Filas del consolidado">
           <table class="data grid">
             <thead>
               <tr>
@@ -165,18 +165,20 @@
               @for (r of d.items; track r.id) {
                 <tr>
                   @for (c of columns; track c.key) {
-                    <td [class.dirty]="isDirtyCell(r, c.key)" (click)="startEdit(r, c.key)">
+                    <td [class.dirty]="isDirtyCell(r, c.key)">
                       @if (isEditing(r, c.key)) {
                         @if (c.key === 'resultado_escritorio') {
-                          <select class="cell-input" (change)="commit(r, c.key, $any($event.target).value)" (blur)="cancelEdit()" appAutofocus>
+                          <select class="cell-input" [attr.aria-label]="c.header" (change)="commit(r, c.key, $any($event.target).value)" (blur)="cancelEdit()" appAutofocus>
                             @for (o of resultados; track o) { <option [value]="o" [selected]="value(r, c.key) === o">{{ o }}</option> }
                           </select>
                         } @else {
-                          <input class="cell-input" [value]="value(r, c.key)" appAutofocus
+                          <input class="cell-input" [attr.aria-label]="c.header" [value]="value(r, c.key)" appAutofocus
                             (keydown.enter)="commit(r, c.key, $any($event.target).value)" (keydown.escape)="cancelEdit()" (blur)="commit(r, c.key, $any($event.target).value)" />
                         }
                       } @else {
-                        {{ value(r, c.key) }}
+                        <button type="button" class="cell-trigger" [attr.aria-label]="'Editar ' + c.header + ': ' + (value(r, c.key) || 'sin dato')" (click)="startEdit(r, c.key)">
+                          {{ value(r, c.key) }}
+                        </button>
                       }
                     </td>
                   }

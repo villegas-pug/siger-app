@@ -46,7 +46,7 @@ const REQUIRED = ['fecha', 'servidor_a_cargo', 'tipo_documento', 'numero_identid
       <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <nav class="steps" aria-label="Pasos del registro">
           @for (s of steps; track s; let i = $index) {
-            <button type="button" class="step" [class.active]="step() === i" [class.has-error]="stepHasError(i)" (click)="step.set(i)">
+            <button type="button" class="step" [class.active]="step() === i" [attr.aria-current]="step() === i ? 'step' : null" [class.has-error]="stepHasError(i)" (click)="step.set(i)">
               <span class="n">{{ i + 1 }}</span>{{ s }}
             </button>
           }

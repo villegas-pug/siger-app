@@ -40,3 +40,10 @@
 .sk-line { height: 14px; width: 60%; }
 .notice.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
 .notice.info { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+
+.step-head h2:focus { outline-offset: 4px; }
+@media (max-width: 599.98px) {
+  .steps { overflow-x: auto; flex-wrap: nowrap; padding: 3px 3px 7px; }
+  .step { flex: none; min-height: 40px; }
+  .nav button { min-height: 42px; }
+}

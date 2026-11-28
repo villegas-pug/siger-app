@@ -136,7 +136,7 @@
       <h2>Matriz de módulos por perfil</h2>
       <p class="muted small">Defina qué pantallas ve cada perfil. El Administrador siempre tiene acceso total. El módulo Usuarios solo para Administrador.</p>
       @if (matrix(); as m) {
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Matriz de accesos por perfil">
           <table class="data matrix">
             <thead>
               <tr>
