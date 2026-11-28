@@ -34,17 +34,17 @@
 
     <section class="kpis">
       <article class="panel kpi">
-        <span class="kpi-label">Nivel de riesgo</span>
-        <span class="kpi-value {{ riskClass(d.riskLevel) }}">{{ d.riskLevel === 'PENDIENTE' ? '—' : d.riskLevel }}</span>
+        <span class="kpi-label"><app-metric-icon name="shield" />Nivel de riesgo</span>
+        <app-operational-badge kind="risk" [value]="d.riskLevel" />
         <span class="small muted">{{ d.riskLevel === 'PENDIENTE' ? 'SCORE PENDIENTE' : 'Clasificación ATSG' }}</span>
       </article>
       <article class="panel kpi">
-        <span class="kpi-label">Puntaje total ATSG</span>
-        <span class="kpi-value">{{ d.scoreValue ?? '—' }}</span>
-        <div class="bar"><span [style.width.%]="d.scoreBar"></span></div>
+        <span class="kpi-label"><app-metric-icon name="speed" />Puntaje total ATSG</span>
+        <app-operational-score [value]="d.scoreValue" />
+        @if (d.scoreValue !== null) { <div class="bar" aria-hidden="true"><span [style.width.%]="d.scoreBar"></span></div> }
       </article>
-      <article class="panel kpi"><span class="kpi-label">Indicadores activos</span><span class="kpi-value">{{ d.factors.length }}</span><span class="small muted">Factores registrados</span></article>
-      <article class="panel kpi"><span class="kpi-label">Fecha operativa</span><span class="kpi-value small">{{ d.flight ? fmtDate(d.flight.operationalDate ?? d.flight.departureTime) : '—' }}</span><span class="small muted">{{ d.flight ? 'Vuelo ' + d.flight.flightCode : '' }}</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="rule" />Indicadores activos</span><span class="kpi-value">{{ d.factors.length }}</span><span class="small muted">Factores registrados</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="calendar_today" />Fecha operativa</span><span class="kpi-value small">{{ d.flight ? fmtDate(d.flight.operationalDate ?? d.flight.departureTime) : '—' }}</span><span class="small muted">{{ d.flight ? 'Vuelo ' + d.flight.flightCode : '' }}</span></article>
     </section>
     <p class="note small">{{ d.scoreDesc }}</p>
 
@@ -61,14 +61,14 @@
             <h2>Datos personales</h2>
             <dl class="defs">
               <dt>Nombre completo</dt><dd>{{ d.passenger.fullName }}</dd>
-              <dt>Tipo de documento</dt><dd>{{ d.passenger.documentType }}</dd>
+              <dt>Tipo de documento</dt><dd><app-operational-badge kind="type" [value]="d.passenger.documentType" /></dd>
               <dt>Número de documento</dt><dd>{{ d.passenger.documentNumber }}</dd>
               <dt>Fecha de nacimiento</dt><dd>{{ dateOnly(d.passenger.birthDate) }}</dd>
               <dt>Edad</dt><dd>{{ age() ?? '—' }}</dd>
               <dt>Género</dt><dd>{{ d.passenger.sex }}</dd>
               <dt>Nacionalidad</dt><dd>{{ countryName(d.passenger.nationality) }}</dd>
               <dt>País de residencia</dt><dd>{{ countryName(d.passenger.residencyCountry) }}</dd>
-              <dt>Tipo de pasajero</dt><dd>{{ d.passenger.passengerType }}</dd>
+              <dt>Tipo de pasajero</dt><dd><app-operational-badge kind="type" [value]="d.passenger.passengerType" /></dd>
             </dl>
           </section>
           <section class="panel">
@@ -87,7 +87,7 @@
                   <thead><tr><th>Tipo</th><th>Dato</th><th>PNR</th><th>Vuelo</th><th>Ruta</th><th>Fecha</th><th>Origen</th></tr></thead>
                   <tbody>
                     @for (h of d.contactHistory; track $index) {
-                      <tr><td>{{ h.type === 'CORREO' ? 'Correo' : 'Teléfono' }}</td><td>{{ h.value }}</td><td>{{ h.pnr || '—' }}</td><td>{{ h.flight || '—' }}</td><td>{{ h.route || '—' }}</td><td>{{ h.date }}</td><td>{{ h.source }}</td></tr>
+                      <tr><td><app-operational-badge kind="type" [value]="h.type" /></td><td>{{ h.value }}</td><td>{{ h.pnr || '—' }}</td><td>{{ h.flight || '—' }}</td><td>{{ h.route || '—' }}</td><td>{{ h.date }}</td><td>{{ h.source }}</td></tr>
                     }
                   </tbody>
                 </table>
@@ -126,7 +126,7 @@
         <div class="grid grid-2">
           <section class="panel">
             <h2>Evaluación SCORE ATSG</h2>
-            <div class="bar big"><span [style.width.%]="d.scoreBar"></span></div>
+            @if (d.scoreValue !== null) { <div class="bar big" aria-hidden="true"><span [style.width.%]="d.scoreBar"></span></div> }
             <p>{{ d.scoreDesc }}</p>
             <div class="factors">
               @for (f of d.factors; track f) { <span class="pill gray">{{ f }}</span> } @empty { <p class="muted">No se registraron factores de riesgo.</p> }
@@ -138,7 +138,7 @@
               <dt>Regla ATSG</dt><dd>{{ d.passenger.scoreDetail.ruleTitle || '—' }}</dd>
               <dt>Caso ATSG</dt><dd>{{ d.passenger.scoreDetail.atsgCaseTitle || '—' }}</dd>
               <dt>Nivel calculado</dt><dd>{{ d.riskLevel }}</dd>
-              <dt>Puntaje</dt><dd>{{ d.scoreValue ?? '—' }}</dd>
+              <dt>Puntaje</dt><dd><app-operational-score [value]="d.scoreValue" /></dd>
             </dl>
             <p class="small muted">{{ d.passenger.simAlertState ? 'SIM-ALERTA: activa' : 'SIM-ALERTA: pendiente de detalle' }}</p>
           </section>
@@ -157,8 +157,8 @@
                   @for (it of d.itinerary; track $index) {
                     <tr>
                       <td>{{ it.flightCode || '—' }}</td><td>{{ it.route || '—' }}</td><td>{{ fmtDate(it.operationalDate) }}</td>
-                      <td>{{ it.seat || '—' }}</td><td>{{ it.pnr || '—' }}</td><td class="num">{{ it.score }}</td>
-                      <td><span class="pill {{ riskClass(it.riskLevel) }}">{{ it.riskLevel }}</span></td>
+                      <td>{{ it.seat || '—' }}</td><td>{{ it.pnr || '—' }}</td><td class="num operational-column"><app-operational-score [value]="it.score" /></td>
+                      <td class="operational-column"><app-operational-badge kind="risk" [value]="it.riskLevel" /></td>
                     </tr>
                   }
                 </tbody>

@@ -1,3 +1,4 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Wizard de Acta Digital PS / Perfilamiento Secundario (acta-digital-wizard.js, acta-manual-v337.js). Campos desde acta-schema.ts.
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -29,7 +30,7 @@ const AUTOSAVE_MS = 1200;
 
 @Component({
   selector: 'app-acta-wizard',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [OperationalBadgeComponent, ReactiveFormsModule, RouterLink, DatePipe, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './acta-wizard.component.html',
   styleUrl: './acta-wizard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

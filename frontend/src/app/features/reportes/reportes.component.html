@@ -1,5 +1,5 @@
 <div class="page report">
-  <header class="page-head report-head">
+  <header class="page-head report-head" [attr.data-tone]="tab() === 'riesgo' ? 'high' : tab() === 'graficos' ? 'teal' : 'info'">
     <div><h1>{{ titles[tab()] }}</h1></div>
     <div class="actions">
       @switch (tab()) {
@@ -79,11 +79,11 @@
     @switch (tab()) {
       @case ('escritorio') {
         @if (esc(); as e) {
-          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code" [attr.data-tone]="metric(k.code).tone"><span class="kpi-label"><app-metric-icon [name]="metric(k.code).icon" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           @if (escCharts(); as c) {
             <div class="charts">
-              <section class="panel wide"><h2>Tendencia diaria</h2><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></section>
-              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.riesgoVsNo.length)" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
+              <section class="panel wide insight-panel" data-tone="teal"><h2>Tendencia diaria</h2><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel insight-panel" data-tone="high"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.riesgoVsNo.length)" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
               <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [style.height.px]="chartHeight(e.sexo.length)" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
               <section class="panel"><h2>Ciudad de procedencia</h2><div echarts class="chart" [style.height.px]="chartHeight(e.ciudad.length)" [initOpts]="svg" [options]="c.ciudad" (chartClick)="onChart('ciudad', $event)"></div></section>
               <section class="panel"><h2>Nacionalidad</h2><div echarts class="chart" [style.height.px]="chartHeight(e.nacionalidad.length)" [initOpts]="svg" [options]="c.nacionalidad" (chartClick)="onChart('nacionalidad', $event)"></div></section>
@@ -107,7 +107,7 @@
       }
       @case ('estandar') {
         @if (est(); as e) {
-          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <div class="kpis">@for (k of e.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code" [attr.data-tone]="metric(k.code).tone"><span class="kpi-label"><app-metric-icon [name]="metric(k.code).icon" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           <section class="panel attention">
             <h2>Calidad · Alto/Extremo sin derivar</h2>
             <p class="small muted">Listado para revisión del coordinador.</p>
@@ -129,11 +129,11 @@
       }
       @case ('secundario') {
         @if (sec(); as s) {
-          <div class="kpis">@for (k of s.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <div class="kpis">@for (k of s.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code" [attr.data-tone]="metric(k.code).tone"><span class="kpi-label"><app-metric-icon [name]="metric(k.code).icon" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           @if (secCharts(); as c) {
             <div class="charts">
-              <section class="panel wide"><h2>Tendencia diaria</h2><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></section>
-              <section class="panel"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(s.riesgoVsNo.length)" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
+              <section class="panel wide insight-panel" data-tone="teal"><h2>Tendencia diaria</h2><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></section>
+              <section class="panel insight-panel" data-tone="high"><h2>Con riesgo vs sin riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(s.riesgoVsNo.length)" [initOpts]="svg" [options]="c.riesgo" (chartClick)="onChart('riesgo', $event)"></div></section>
               <section class="panel origin-chart"><h2>Casos por origen</h2><div echarts class="chart" [style.height.px]="chartHeight(s.porOrigen.length)" [initOpts]="svg" [options]="c.origen" (chartClick)="onChart('origen', $event)"></div></section>
               <section class="panel origin-chart"><h2>Tasa de riesgo por origen</h2><div echarts class="chart" [style.height.px]="chartHeight(s.porOrigen.length)" [initOpts]="svg" [options]="c.tasaOrigen" (chartClick)="onChart('origen', $event)"></div></section>
               <section class="panel"><h2>Riesgo por sexo</h2><div echarts class="chart" [style.height.px]="chartHeight(s.sexo.length)" [initOpts]="svg" [options]="c.sexo" (chartClick)="onChart('sexo', $event)"></div></section>
@@ -152,11 +152,17 @@
       }
       @case ('riesgo') {
         @if (rsk(); as r) {
-          <div class="kpis">@for (k of r.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
-          <div class="grid grid-2">
-            <section class="panel"><h2>Pasajeros priorizados</h2>
-              <div class="table-wrap"><table class="data"><thead><tr><th>Pasajero</th><th>Documento</th><th>Nacionalidad</th><th>Vuelo</th><th>Riesgo</th><th class="num">Score</th></tr></thead>
-                <tbody>@for (p of r.priorizados; track $index) { <tr><td>{{ p.nombre }} @if (p.sim) { <span class="pill extreme">SIM</span> }</td><td>{{ p.documento }}</td><td>{{ p.nacionalidad }}</td><td>{{ p.vuelo }}</td><td><span class="pill {{ p.nivel === 'EXTREMO' ? 'extreme' : p.nivel === 'ALTO' ? 'high' : p.nivel === 'MEDIO' ? 'medium' : 'low' }}">{{ p.nivel }}</span></td><td class="num">{{ p.score }}</td></tr> } @empty { <tr><td colspan="6" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+          <div class="kpis">@for (k of r.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code" [attr.data-tone]="metric(k.code).tone"><span class="kpi-label"><app-metric-icon [name]="metric(k.code).icon" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <div class="grid grid-2 risk-report">
+            <section class="panel priority-section" data-tone="high"><h2>Pasajeros priorizados</h2>
+              <div class="table-wrap"><table class="data"><thead><tr><th>Pasajero</th><th>Documento</th><th>Nacionalidad</th><th>Vuelo</th><th class="operational-column">Riesgo</th><th class="num operational-column">Score</th></tr></thead>
+                <tbody>@for (p of r.priorizados; track $index) { <tr><td>
+                    <div class="report-person">
+                      @if (p.passengerId && session.can('pasajeros')) { <a class="entity-link" [routerLink]="['/vuelos/pasajeros', p.passengerId]">{{ p.nombre }}</a> }
+                      @else { <span>{{ p.nombre }}</span> }
+                      @if (p.sim) { <app-operational-badge kind="alert" value="SIM" label="Alerta SIM" /> }
+                    </div>
+                  </td><td>{{ p.documento }}</td><td>{{ p.nacionalidad }}</td><td>{{ p.vuelo }}</td><td class="operational-column"><app-operational-badge kind="risk" [value]="p.nivel" /></td><td class="num operational-column"><app-operational-score [value]="p.score" /></td></tr> } @empty { <tr><td colspan="6" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
             </section>
             <section class="panel"><h2>Nacionalidades con riesgo alto</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Nacionalidad</th><th class="num">Pasajeros</th></tr></thead>
@@ -164,18 +170,18 @@
             </section>
             <section class="panel"><h2>Vuelos de riesgo</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Vuelo</th><th>Ruta</th><th>Operación</th><th class="num">Pax</th><th>Riesgo</th></tr></thead>
-                <tbody>@for (v of r.vuelosRiesgo; track $index) { <tr><td>{{ v.codigo }}<br /><span class="small muted">{{ v.aerolinea }}</span></td><td>{{ v.ruta }}</td><td>{{ v.operacion }}</td><td class="num">{{ v.pax }}</td><td><span class="pill high">{{ v.nivel }}</span></td></tr> } @empty { <tr><td colspan="5" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+                <tbody>@for (v of r.vuelosRiesgo; track $index) { <tr><td>{{ v.codigo }}<br /><span class="small muted">{{ v.aerolinea }}</span></td><td>{{ v.ruta }}</td><td><app-operational-badge kind="type" [value]="v.operacion" /></td><td class="num">{{ v.pax }}</td><td><app-operational-badge kind="risk" [value]="v.nivel" /></td></tr> } @empty { <tr><td colspan="5" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
             </section>
             <section class="panel"><h2>Casos ATSG / SIM</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Tipo</th><th class="num">Casos</th></tr></thead>
-                <tbody>@for (x of r.casosTipo; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+                <tbody>@for (x of r.casosTipo; track x.label) { <tr><td><app-operational-badge kind="type" [value]="x.label" /></td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
             </section>
           </div>
         }
       }
       @case ('volumenes') {
         @if (vol(); as v) {
-          <div class="kpis">@for (k of v.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <div class="kpis">@for (k of v.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code" [attr.data-tone]="metric(k.code).tone"><span class="kpi-label"><app-metric-icon [name]="metric(k.code).icon" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           <div class="grid grid-2">
             <section class="panel"><h2>Producción diaria</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Fecha</th><th class="num">Escritorio</th><th class="num">Estándar</th><th class="num">Secundario</th><th class="num">Actas emitidas</th></tr></thead>
@@ -183,7 +189,7 @@
             </section>
             <section class="panel"><h2>Resultado de actas emitidas</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Resultado</th><th class="num">Cantidad</th></tr></thead>
-                <tbody>@for (x of v.resultadoActas; track x.label) { <tr><td>{{ x.label }}</td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
+                <tbody>@for (x of v.resultadoActas; track x.label) { <tr><td><app-operational-badge kind="result" [value]="x.label" /></td><td class="num">{{ x.n }}</td></tr> } @empty { <tr><td colspan="2" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
               <h2 class="mt">Inspectores / equipos</h2>
               <div class="table-wrap"><table class="data"><thead><tr><th>Responsable</th><th>Origen</th><th class="num">Cantidad</th></tr></thead>
                 <tbody>@for (x of v.responsables; track $index) { <tr><td>{{ x.responsable }}</td><td>{{ x.origen }}</td><td class="num">{{ x.cantidad }}</td></tr> } @empty { <tr><td colspan="3" class="empty">Sin registros en el periodo.</td></tr> }</tbody></table></div>
@@ -193,16 +199,16 @@
       }
       @case ('graficos') {
         @if (gra(); as g) {
-          <div class="kpis">@for (k of g.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
+          <div class="kpis">@for (k of g.kpis; track k.code) { <article class="panel kpi" [attr.data-kpi]="k.code" [attr.data-tone]="metric(k.code).tone"><span class="kpi-label"><app-metric-icon [name]="metric(k.code).icon" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span>@if (k.hint !== '%') { <span class="small muted">{{ k.hint }}</span> }</article> }</div>
           @if (graCharts(); as c) {
             <div class="charts">
-              <section class="panel wide"><h2>Tendencia operativa</h2>
+              <section class="panel wide insight-panel" data-tone="teal"><h2>Tendencia operativa</h2>
                 <div class="trend-pair">
                   <div><h3>Pasajeros y riesgo alto</h3><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendencia"></div></div>
                   <div><h3>Actas emitidas</h3><div echarts class="chart trend" [initOpts]="svg" [options]="c.tendenciaActas"></div></div>
                 </div>
               </section>
-              <section class="panel"><h2>Distribución de riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(g.distribucion.length)" [initOpts]="svg" [options]="c.distribucion"></div></section>
+              <section class="panel insight-panel" data-tone="high"><h2>Distribución de riesgo</h2><div echarts class="chart" [style.height.px]="chartHeight(g.distribucion.length)" [initOpts]="svg" [options]="c.distribucion"></div></section>
               <section class="panel"><h2>Volúmenes de perfilamiento</h2><div echarts class="chart" [style.height.px]="chartHeight(g.volumenes.length)" [initOpts]="svg" [options]="c.volumenes"></div></section>
               <section class="panel"><h2>Resultado de actas</h2><div echarts class="chart" [style.height.px]="chartHeight(g.resultadoActas.length)" [initOpts]="svg" [options]="c.resultado"></div></section>
               <section class="panel"><h2>Rangos de score</h2><div echarts class="chart" [style.height.px]="chartHeight(g.rangosScore.length)" [initOpts]="svg" [options]="c.rangos"></div></section>

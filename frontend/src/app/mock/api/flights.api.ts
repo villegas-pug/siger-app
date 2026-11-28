@@ -262,7 +262,7 @@ function alerts(ctx: MockCtx) {
   const out: { title: string; detail: string; level: 'ALTO' | 'MEDIO' | 'BAJO'; tag: 'RIESGO' | 'MEDIO' | 'SYNC' | 'PNR' | 'SIM'; href: string; queryParams?: Record<string, string> }[] = [];
   const high = ctx.data.passengers.filter((p) => p.riskLevel === 'ALTO' || p.riskLevel === 'EXTREMO').length;
   const med = ctx.data.passengers.filter((p) => p.riskLevel === 'MEDIO').length;
-  if (high) out.push({ title: `${high} pasajeros en riesgo alto/extremo`, detail: 'Priorizar revisión en perfilamiento secundario', level: 'ALTO', tag: 'RIESGO', href: '/vuelos/pasajeros', queryParams: { risk: 'ALTO' } });
+  if (high) out.push({ title: `${high} pasajeros en riesgo alto/extremo`, detail: 'Priorizar revisión en perfilamiento secundario', level: 'ALTO', tag: 'RIESGO', href: '/vuelos/pasajeros', queryParams: { risk: 'ALTO_EXTREMO' } });
   if (med) out.push({ title: `${med} pasajeros en riesgo medio`, detail: 'Monitoreo operativo recomendado', level: 'MEDIO', tag: 'MEDIO', href: '/vuelos/pasajeros', queryParams: { risk: 'MEDIO' } });
   for (const j of ctx.data.syncJobs.filter((x) => x.status === 'ERROR').slice(0, 3)) out.push({ title: `Fallo de sincronización ${j.moduleLabel}`, detail: j.error.slice(0, 160), level: 'ALTO', tag: 'SYNC', href: '/' });
   const pnrCases = ctx.data.cases.filter((c) => c.caseType.startsWith('CONTACTO')).length;
@@ -478,7 +478,8 @@ export const FLIGHT_ROUTES: RouteDef[] = [
           return f ? inPeriod(f, from, to) : false;
         });
       }
-      if (risk) rows = rows.filter((p) => p.riskLevel === risk);
+      if (risk === 'ALTO_EXTREMO') rows = rows.filter((p) => p.riskLevel === 'ALTO' || p.riskLevel === 'EXTREMO');
+      else if (risk) rows = rows.filter((p) => p.riskLevel === risk);
       rows.sort((a, b) => b.score - a.score || b.id - a.id);
       const p = paginate(rows, ctx.int('page', 1), PAGE);
       return { ...p, items: p.items.map((x) => passengerRow(ctx, x)) };

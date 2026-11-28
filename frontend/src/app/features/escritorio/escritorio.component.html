@@ -68,11 +68,11 @@
   </section>
 
   <section class="kpis" aria-label="Resumen">
-    <article class="panel kpi"><span class="kpi-label">Cargas</span><span class="kpi-value">{{ history()?.totalBatches ?? 0 }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Filas importadas</span><span class="kpi-value">{{ detail()?.batch?.importedRows ?? '—' }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Grupo activo</span><span class="kpi-value">{{ detail()?.batch?.groupLabel || '—' }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Omitidas</span><span class="kpi-value">{{ detail()?.batch?.skippedRows ?? '—' }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Estado</span><span class="kpi-value small">{{ detail()?.batch?.status ?? '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="upload_file" />Cargas</span><span class="kpi-value">{{ history()?.totalBatches ?? 0 }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="table_view" />Filas importadas</span><span class="kpi-value">{{ detail()?.batch?.importedRows ?? '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="groups" />Grupo activo</span><span class="kpi-value">{{ detail()?.batch?.groupLabel || '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="remove_circle_outline" />Omitidas</span><span class="kpi-value">{{ detail()?.batch?.skippedRows ?? '—' }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="info" />Estado</span><app-operational-badge kind="status" [value]="detail()?.batch?.status" /></article>
   </section>
 
   <section class="panel" aria-labelledby="hist-title">
@@ -104,7 +104,7 @@
                   <td>{{ b.shift === 'MAÑANA' ? 'Mañana' : b.shift === 'TARDE' ? 'Tarde' : '—' }}</td>
                   <td><span class="ellipsis">{{ b.fileName }}</span></td>
                   <td class="num">{{ b.importedRows }}</td>
-                  <td><span class="pill {{ statusClass(b.status) }}">{{ b.status }}</span></td>
+                  <td><app-operational-badge kind="status" [value]="b.status" /></td>
                   <td>{{ b.importedBy }}</td>
                   <td><button mat-button type="button" (click)="openBatch(b.id)">Ver</button></td>
                 </tr>
@@ -193,7 +193,7 @@
           @for (r of d.items; track r.id) {
             <article class="card-row" [class.dirty-card]="edits()[r.id]">
               <div class="card-title"><span>Fila {{ r.rowIndex }} · {{ value(r, 'apellido1') }} {{ value(r, 'nombres') }}</span>
-                <span class="pill {{ value(r, 'resultado_escritorio') === 'ALTO' ? 'high' : value(r, 'resultado_escritorio') === 'RIESGO MEDIO' ? 'medium' : 'low' }}">{{ value(r, 'resultado_escritorio') || '—' }}</span>
+                <app-operational-badge kind="result" [value]="value(r, 'resultado_escritorio')" />
               </div>
               <dl>
                 @for (k of cardKeys; track k) { <dt>{{ label(k) }}</dt><dd>{{ value(r, k) || '—' }}</dd> }

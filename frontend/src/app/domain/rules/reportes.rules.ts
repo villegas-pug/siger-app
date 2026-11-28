@@ -7,7 +7,7 @@ import { fold } from '../../shared/utils/text';
 export interface EscritorioItem { fecha: string; nacionalidad: string; sexo: string; edad: number | null; ciudad: string; aerolinea: string; resultado: string; accion: string; alerta: string; analista: string; documento: string }
 export interface EstandarItem { fecha: string; nacionalidad: string; sexo: string; conclusion: string; acciones: string; movimiento: string; motivo: string; documento: string; nombre: string; zona: string }
 export interface SecundarioItem { fecha: string; nacionalidad: string; sexo: string; edad: number | null; origen: string; accion: string; aerolinea: string; ciudad: string; status: string; finalResult: string; riskEvaluation: string; minutos: number | null; alerta: boolean; comunicacion: boolean; inspector: string; documento: string }
-export interface PasajeroItem { fecha: string; nacionalidad: string; nivel: string; score: number; sim: boolean; nombre: string; documento: string; vuelo: string }
+export interface PasajeroItem { passengerId?: number; fecha: string; nacionalidad: string; nivel: string; score: number; sim: boolean; nombre: string; documento: string; vuelo: string }
 export interface VueloItem { fecha: string; codigo: string; aerolinea: string; ruta: string; operacion: string; pax: number; nivel: string }
 export interface CasoItem { fecha: string; tipo: string; nivel: string }
 

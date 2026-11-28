@@ -1,9 +1,14 @@
+import { MatMenuModule } from '@angular/material/menu';
+import { RowActionsComponent } from '../../shared/ui/row-actions.component';
+import { OperationalScoreComponent } from '../../shared/ui/operational-score.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Padrón de pasajeros (vuelos/views.py:104-143, pasajeros_list.html). Filtros q y riesgo, orden por score y paginación.
 import { MatDialog } from '@angular/material/dialog';
 import { FichaDialogComponent } from './ficha-dialog.component';
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
 import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { RouterLink } from '@angular/router';
@@ -16,7 +21,6 @@ import { ApiService, apiMessage } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { Page } from '../../domain/models/common.model';
 import { PassengerRow } from '../../domain/models/flights.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { fmtDate } from '../../shared/utils/dates';
 import { PeriodService } from '../../core/period/period.service';
 import { PagerComponent } from '../../shared/ui/pager.component';
@@ -35,7 +39,7 @@ const PASSENGER_SORT = {
 
 @Component({
   selector: 'app-pasajeros',
-  imports: [SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
+  imports: [MatMenuModule, RowActionsComponent, OperationalScoreComponent, OperationalBadgeComponent, SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
   templateUrl: './pasajeros.component.html',
   styleUrl: './pasajeros.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +53,6 @@ export class PasajerosComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly period = inject(PeriodService);
   protected readonly session = inject(SessionService);
-  protected readonly riskClass = riskClass;
   protected readonly nf = nf;
   protected readonly fmtDate = fmtDate;
 
@@ -67,12 +70,10 @@ export class PasajerosComponent {
   }
 
   constructor() {
-    const q = this.route.snapshot.queryParamMap.get('q') ?? '';
-    if (q) {
-      this.form.patchValue({ q });
-      this.applied.set({ q });
-    }
-    void this.load();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.form.reset({ q: params.get('q') ?? '', risk: params.get('risk') ?? '' });
+      this.submit();
+    });
   }
 
   submit(): void {

@@ -3,5 +3,6 @@
 @media (max-width: 599.98px) { .filters .q { grid-column: 1 / -1; } }
 .filters mat-form-field { width: 100%; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.active-risk { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; color: var(--muted); }
 .empty { color: var(--muted); text-align: center; padding: 24px; }
 .skel { height: 220px; }

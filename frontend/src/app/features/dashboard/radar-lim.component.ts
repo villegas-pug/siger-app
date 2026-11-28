@@ -1,3 +1,4 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Radar de llegadas a Lima (api/views.py:live-arrivals, dashboard.html "Radar"). Mapa vectorial ECharts geo, sin mosaicos externos.
 import { Latest } from '../../shared/utils/latest';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
@@ -6,17 +7,27 @@ import type { ECharts, EChartsCoreOption } from 'echarts/core';
 import * as echarts from 'echarts/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, apiMessage } from '../../core/api/api.service';
+import { SessionService } from '../../core/auth/session.service';
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { riskTone } from '../../shared/ui/operational-appearance';
 import { LiveArrival, LiveArrivalsResponse } from '../../domain/models/flights.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { ToastService } from '../../core/ui/toast.service';
 import { fmtTime } from '../../shared/utils/dates';
 import { nf } from '../../shared/utils/text';
+import { VueloDetalleDialogComponent } from '../vuelos/vuelo-detalle-dialog.component';
 
 const LIM = { lng: -77.1143, lat: -12.0219 };
 const REFRESH_MS = 3 * 60 * 1000;
+const MAP_COLORS = { route: '#7dd3fc', high: '#fdba74', extreme: '#fb7185', trail: '#4ade80', hub: '#2dd4bf' };
 let mapRegistered = false;
+
+function routeColor(risk: string, fallback: string): string {
+  const tone = riskTone(risk);
+  return tone === 'high' || tone === 'extreme' ? MAP_COLORS[tone] : fallback;
+}
 
 function etaLabel(min: number | null): string {
   if (min === null) return 'Sin ETA';
@@ -27,7 +38,7 @@ function etaLabel(min: number | null): string {
 
 @Component({
   selector: 'app-radar-lim',
-  imports: [NgxEchartsDirective, MatButtonModule, MatButtonToggleModule],
+  imports: [OperationalBadgeComponent, MetricIconComponent, NgxEchartsDirective, MatButtonModule, MatButtonToggleModule],
   templateUrl: './radar-lim.component.html',
   styleUrl: './radar-lim.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,8 +47,11 @@ export class RadarLimComponent implements OnInit, OnDestroy {
   private readonly latest = new Latest();
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  protected readonly session = inject(SessionService);
+  protected readonly mapColors = MAP_COLORS;
+  protected readonly riskTone = riskTone;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly riskClass = riskClass;
   protected readonly nf = nf;
   protected readonly fmtTime = fmtTime;
   protected readonly etaLabel = etaLabel;
@@ -54,6 +68,13 @@ export class RadarLimComponent implements OnInit, OnDestroy {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly flights = computed<LiveArrival[]>(() => this.data()?.flights ?? []);
+
+  protected async openFlight(flightId: number): Promise<void> {
+    if (this.session.can('vuelos')) {
+      if (this.fullscreen()) await this.toggleFullscreen();
+      this.dialog.open(VueloDetalleDialogComponent, { data: { flightId }, width: '980px', maxWidth: '96vw' });
+    }
+  }
 
   protected readonly options = computed<EChartsCoreOption | null>(() => {
     const d = this.data();
@@ -88,7 +109,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           type: 'lines',
           coordinateSystem: 'geo',
           zlevel: 1,
-          data: lines.map((l) => ({ ...l, lineStyle: { color: l.flight.risk === 'ALTO' || l.flight.risk === 'EXTREMO' ? '#fb7185' : '#4ade80', width: 1, opacity: this.showTrails() ? 0.55 : 0 } })),
+          data: lines.map((l) => ({ ...l, lineStyle: { color: routeColor(l.flight.risk, MAP_COLORS.trail), width: 1, opacity: this.showTrails() ? 0.55 : 0 } })),
           lineStyle: { curveness: 0.2 },
         },
         {
@@ -97,7 +118,12 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           coordinateSystem: 'geo',
           zlevel: 2,
           effect: { show: true, period: 6, trailLength: this.showTrails() ? 0.45 : 0, symbol: 'arrow', symbolSize: 7 },
-          data: lines.map((l) => ({ ...l, lineStyle: { color: l.flight.risk === 'ALTO' || l.flight.risk === 'EXTREMO' ? '#fb7185' : '#facc15', width: 1.2, opacity: 0.6, curveness: 0.2 } })),
+          data: lines.map((l) => ({
+            ...l, lineStyle: {
+              color: routeColor(l.flight.risk, MAP_COLORS.route), width: 1.2, opacity: 0.75, curveness: 0.2,
+              type: l.flight.risk === 'EXTREMO' ? 'dashed' : 'solid',
+            },
+          })),
           tooltip: { show: true },
           labelLayout: { hideOverlap: true },
           label: { show: this.showLabels(), formatter: (p: { data?: { flight?: LiveArrival } }) => p.data?.flight?.flight ?? '', position: 'end', color: '#e2e8f0', fontSize: 10 },
@@ -108,7 +134,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           coordinateSystem: 'geo',
           zlevel: 3,
           symbolSize: 5,
-          itemStyle: { color: '#7dd3fc' },
+          itemStyle: { color: MAP_COLORS.route },
           data: flights.map((f) => ({ name: f.origin, value: [f.originLng, f.originLat], flight: f })),
           tooltip: { formatter: (p: { data?: { flight?: LiveArrival } }) => `${p.data?.flight?.origin} · ${p.data?.flight?.originName}` },
         },
@@ -119,7 +145,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           zlevel: 4,
           rippleEffect: { scale: 3, brushType: 'stroke' },
           symbolSize: 12,
-          itemStyle: { color: '#2dd4bf' },
+          itemStyle: { color: MAP_COLORS.hub },
           data: [{ name: 'LIM', value: [LIM.lng, LIM.lat] }],
           label: { show: true, formatter: 'LIM', position: 'right', color: '#ccfbf1', fontWeight: 700 },
           tooltip: { formatter: 'LIM · Jorge Chávez · Hub de aterrizaje' },

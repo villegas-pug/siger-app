@@ -1,3 +1,7 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { MatMenuModule } from '@angular/material/menu';
+import { RowActionsComponent } from '../../shared/ui/row-actions.component';
 // Perfilamiento Estándar (estandar/views.py, perfilamiento-estandar-vuelo.js): precarga por vuelo, grilla de 16 columnas y cargas guardadas.
 import { ChangeDetectionStrategy, Component, computed, inject, signal, HostListener } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -24,7 +28,7 @@ interface DetailResponse {
 
 @Component({
   selector: 'app-estandar',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, PagerComponent],
+  imports: [MetricIconComponent, OperationalBadgeComponent, MatMenuModule, RowActionsComponent, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, PagerComponent],
   templateUrl: './estandar.component.html',
   styleUrl: './estandar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -195,9 +199,6 @@ export class EstandarComponent {
     this.notice.set({ tone: 'ok', text: `Carga #${b.id} lista para editar (${b.importedRows} filas). Guarde para actualizar todo el historial.` });
   }
 
-  statusClass(s: string): string {
-    return s === 'PROCESADO' ? 'low' : s === 'PARCIAL' ? 'medium' : 'extreme';
-  }
 
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(ev: BeforeUnloadEvent): void {

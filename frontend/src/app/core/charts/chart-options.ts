@@ -1,19 +1,21 @@
 
 import type { EChartsCoreOption } from 'echarts/core';
 import { LabelN } from '../../domain/models/common.model';
+import { resultTone, riskTone } from '../../shared/ui/operational-appearance';
 
 export const CHART_COLORS = {
-  navy: '#062a55', blue: '#2563eb', teal: '#0f766e', slate: '#5f6f85',
-  extreme: '#dc2626', high: '#f97316', medium: '#f4b400', low: '#16a34a',
+  navy: '#062a55', blue: '#1f5d9e', teal: '#0f766e', slate: '#5f6f85',
+  extreme: '#c32b3b', high: '#c2510d', medium: '#a67409', low: '#188047',
 };
 
+const SEMANTIC_COLORS = { ...CHART_COLORS, info: CHART_COLORS.blue, gray: CHART_COLORS.slate, indigo: CHART_COLORS.navy };
+
 export function riskColor(label: string): string {
-  const risk = label.toUpperCase();
-  if (risk.includes('EXTREMO') && !risk.includes('ALTO')) return CHART_COLORS.extreme;
-  if (risk.includes('ALTO') || risk === 'CON RIESGO') return CHART_COLORS.high;
-  if (risk.includes('MEDIO')) return CHART_COLORS.medium;
-  if (risk.includes('BAJO') || risk === 'SIN RIESGO') return CHART_COLORS.low;
-  return CHART_COLORS.slate;
+  return SEMANTIC_COLORS[riskTone(label)];
+}
+
+export function resultColor(label: string): string {
+  return SEMANTIC_COLORS[resultTone(label)];
 }
 
 interface BarOptions {

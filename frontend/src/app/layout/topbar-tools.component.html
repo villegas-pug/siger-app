@@ -87,7 +87,7 @@
             @for (p of r.passengers; track p.id) {
               <button type="button" class="hit" [id]="'hit-' + $index" [class.active]="activeHit() === $index" (click)="openPassenger(p.id)">
                 <span class="hit-main"><strong>{{ p.fullName }}</strong><span class="small muted">[{{ p.match }}] {{ p.documentType }} {{ p.documentNumber }} · PNR {{ p.pnr || '—' }} · {{ p.flightCode }} {{ p.route }} · score {{ p.score }}</span></span>
-                <span class="pill {{ riskClass(p.riskLevel) }}">{{ p.riskLevel }}</span>
+                <app-operational-badge kind="risk" [value]="p.riskLevel" />
               </button>
             }
           }
@@ -96,7 +96,7 @@
             @for (f of r.flights; track f.id) {
               <button type="button" class="hit" [id]="'hit-' + (r.passengers.length + $index)" [class.active]="activeHit() === r.passengers.length + $index" (click)="openFlight(f.flightCode)">
                 <span class="hit-main"><strong>{{ f.flightCode }} · {{ f.origin }} → {{ f.destination }}</strong><span class="small muted">[{{ f.match }}] {{ f.airline }} · {{ f.originCity }} → {{ f.destinationCity }} · {{ f.passengerCount }} pax</span></span>
-                <span class="pill {{ riskClass(f.riskLevel) }}">{{ f.riskLevel }}</span>
+                <app-operational-badge kind="risk" [value]="f.riskLevel" />
               </button>
             }
           }
@@ -153,7 +153,7 @@
           }
           @for (al of a.alerts; track $index) {
             <button type="button" class="alert" (click)="openAlert(al)">
-              <span class="pill {{ alertClass(al.level) }}">{{ al.tag }}</span>
+              <app-operational-badge kind="alert" [value]="al.tag" />
               <span><strong>{{ al.title }}</strong><span class="small muted block">{{ al.detail }}</span></span>
             </button>
           }

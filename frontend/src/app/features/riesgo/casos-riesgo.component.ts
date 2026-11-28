@@ -1,3 +1,5 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 // Matriz de casos de riesgo migratorio (riesgo/views.py, templates/riesgo/casos_riesgo.html): 4 pestañas y detalle.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
@@ -11,7 +13,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, apiMessage } from '../../core/api/api.service';
 import { CaseDetail, CasesResponse, CaseTab, RiskCase, SIMAnnulment } from '../../domain/models/risk.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { fmtDate, fmtDateTime } from '../../shared/utils/dates';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { nf } from '../../shared/utils/text';
@@ -56,7 +57,7 @@ const CASE_SORT = {
 
 @Component({
   selector: 'app-casos-riesgo',
-  imports: [SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
+  imports: [OperationalBadgeComponent, SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
   templateUrl: './casos-riesgo.component.html',
   styleUrl: './casos-riesgo.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +72,6 @@ export class CasosRiesgoComponent {
   private readonly router = inject(Router);
   protected readonly tabs = TABS;
   protected readonly levels = LEVELS;
-  protected readonly riskClass = riskClass;
   protected readonly nf = nf;
   protected readonly fmtDate = fmtDate;
   protected readonly fmtDateTime = fmtDateTime;
@@ -91,6 +91,14 @@ export class CasosRiesgoComponent {
 
   constructor() {
     void this.load();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(() => {
+      const tab = this.initialTab();
+      if (tab === this.tab()) return;
+      this.tab.set(tab);
+      this.page.set(1);
+      this.detail.set(null);
+      void this.load();
+    });
   }
 
   private initialTab(): CaseTab {
@@ -166,7 +174,4 @@ export class CasosRiesgoComponent {
     this.detail.set(null);
   }
 
-  levelClass(l: string): string {
-    return riskClass(l);
-  }
 }

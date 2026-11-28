@@ -1,3 +1,5 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Perfilamiento Escritorio (escritorio/views.py, templates/escritorio/perfilamiento_escritorio.html): carga masiva, historial y detalle editable.
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, HostListener } from '@angular/core';
@@ -28,7 +30,7 @@ interface DetailResponse extends Page<EscritorioRow> {
 
 @Component({
   selector: 'app-escritorio',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent, AutofocusDirective],
+  imports: [MetricIconComponent, OperationalBadgeComponent, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent, AutofocusDirective],
   templateUrl: './escritorio.component.html',
   styleUrl: './escritorio.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -267,9 +269,6 @@ export class EscritorioComponent {
     }
   }
 
-  statusClass(s: string): string {
-    return s === 'PROCESADO' ? 'low' : s === 'PARCIAL' ? 'medium' : 'extreme';
-  }
 
   /** Avisa al salir con cambios sin guardar (beforeunload de la v1). */
   @HostListener('window:beforeunload', ['$event'])

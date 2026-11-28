@@ -1,3 +1,6 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalScoreComponent } from '../../shared/ui/operational-score.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Tablero principal (core/views.py:229-303, dashboard.html). KPIs y gráficos se calculan sobre el periodo operativo (DEV-03).
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, resource, signal, computed, viewChild } from '@angular/core';
@@ -12,7 +15,7 @@ import { ApiService } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { DashboardResponse } from '../../domain/models/platform.model';
 import { Flight } from '../../domain/models/flights.model';
-import { riskClass } from '../../domain/rules/score.rules';
+import { riskTone } from '../../shared/ui/operational-appearance';
 import { fmtDate, fmtDateTime } from '../../shared/utils/dates';
 import { nf } from '../../shared/utils/text';
 import { ToastService } from '../../core/ui/toast.service';
@@ -32,7 +35,7 @@ const DASH_FLIGHT_SORT = {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [SortHeaderDirective, RouterLink, NgxEchartsDirective, MatButtonModule, MatIconModule, RadarLimComponent],
+  imports: [MetricIconComponent, OperationalScoreComponent, OperationalBadgeComponent, SortHeaderDirective, RouterLink, NgxEchartsDirective, MatButtonModule, MatIconModule, RadarLimComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,7 +56,7 @@ export class DashboardComponent {
   protected readonly fmtDateTime = fmtDateTime;
   protected readonly fmtDate = fmtDate;
   protected readonly nf = nf;
-  protected readonly riskClass = riskClass;
+  protected readonly riskTone = riskTone;
   protected readonly calculating = signal(false);
 
   protected readonly data = resource({
@@ -81,12 +84,12 @@ export class DashboardComponent {
     const k = this.dashboard()?.kpis;
     if (!k) return [];
     return [
-      { label: 'Riesgo alto', display: nf(k.alto + k.extremo), caption: 'Pasajeros priorizados', tone: 'high' },
-      { label: 'Cobertura score', display: `${k.coverage}%`, caption: 'Evaluación ATSG activa', tone: 'coverage' },
-      { label: 'Riesgo medio', display: nf(k.medio), caption: 'Pasajeros en monitoreo', tone: 'medium' },
-      { label: 'Riesgo bajo', display: nf(k.bajo), caption: 'Sin incidencias', tone: 'low' },
-      { label: 'Total pasajeros', display: nf(k.total), caption: 'Manifiestos procesados', tone: '' },
-      { label: 'Total vuelos', display: nf(k.flights), caption: 'Vuelos registrados', tone: '' },
+      { label: 'Riesgo alto y extremo', display: nf(k.alto + k.extremo), caption: 'Pasajeros priorizados', tone: 'high', icon: 'warning' },
+      { label: 'Cobertura score', display: `${k.coverage}%`, caption: 'Pasajeros con score', tone: 'teal', icon: 'fact_check' },
+      { label: 'Riesgo medio', display: nf(k.medio), caption: 'Pasajeros en monitoreo', tone: 'medium', icon: 'visibility' },
+      { label: 'Riesgo bajo', display: nf(k.bajo), caption: 'Sin incidencias', tone: 'low', icon: 'shield' },
+      { label: 'Total pasajeros', display: nf(k.total), caption: 'Manifiestos procesados', tone: 'info', icon: 'groups' },
+      { label: 'Total vuelos', display: nf(k.flights), caption: 'Vuelos registrados', tone: 'info', icon: 'flight' },
     ];
   });
 

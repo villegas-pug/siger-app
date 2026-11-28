@@ -80,7 +80,7 @@ function dataset(ctx: MockCtx): ReportDataset {
   const pasajeros = d.passengers.flatMap((p) => {
     if (!p.flightId || !vueloIds.has(p.flightId)) return [];
     const f = flights.get(p.flightId)!;
-    return [{ fecha: dateOf(flightMoment(f))!, nacionalidad: p.nationality, nivel: p.riskLevel, score: p.score, sim: p.simAlertState, nombre: p.fullName, documento: p.documentNumber, vuelo: f.flightCode }];
+    return [{ fecha: dateOf(flightMoment(f))!, passengerId: p.id, nacionalidad: p.nationality, nivel: p.riskLevel, score: p.score, sim: p.simAlertState, nombre: p.fullName, documento: p.documentNumber, vuelo: f.flightCode }];
   });
 
   const caseTypeLabel: Record<string, string> = {

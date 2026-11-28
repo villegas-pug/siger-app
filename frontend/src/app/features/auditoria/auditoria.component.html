@@ -11,10 +11,10 @@
 
   @if (data(); as d) {
     <div class="kpis">
-      <article class="panel kpi"><span class="kpi-label">Eventos filtrados</span><span class="kpi-value">{{ d.counters.filtered }}</span></article>
-      <article class="panel kpi"><span class="kpi-label">Hoy</span><span class="kpi-value">{{ d.counters.today }}</span></article>
-      <article class="panel kpi"><span class="kpi-label">Accesos fallidos hoy</span><span class="kpi-value">{{ d.counters.failedToday }}</span></article>
-      <article class="panel kpi"><span class="kpi-label">Accesos denegados hoy</span><span class="kpi-value">{{ d.counters.deniedToday }}</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="filter_alt" />Eventos filtrados</span><span class="kpi-value">{{ d.counters.filtered }}</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="calendar_today" />Hoy</span><span class="kpi-value">{{ d.counters.today }}</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="login" />Accesos fallidos hoy</span><span class="kpi-value">{{ d.counters.failedToday }}</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="block" />Accesos denegados hoy</span><span class="kpi-value">{{ d.counters.deniedToday }}</span></article>
     </div>
   }
 

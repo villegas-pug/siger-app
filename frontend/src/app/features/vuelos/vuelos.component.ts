@@ -1,3 +1,4 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Centro de Control de Vuelos (vuelos/views.py:37-101, vuelos_list.html). Filtros del GET, orden según q/periodo y paginación de 50.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
@@ -16,7 +17,6 @@ import { VueloDetalleDialogComponent } from './vuelo-detalle-dialog.component';
 import { PeriodService } from '../../core/period/period.service';
 import { Flight } from '../../domain/models/flights.model';
 import { Page } from '../../domain/models/common.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { fmtDate, fmtDateTime } from '../../shared/utils/dates';
 import { nf } from '../../shared/utils/text';
 import { PagerComponent } from '../../shared/ui/pager.component';
@@ -35,7 +35,7 @@ const FLIGHT_SORT = {
 
 @Component({
   selector: 'app-vuelos',
-  imports: [SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, PagerComponent],
+  imports: [OperationalBadgeComponent, SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, PagerComponent],
   templateUrl: './vuelos.component.html',
   styleUrl: './vuelos.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +48,6 @@ export class VuelosComponent {
   private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute);
   protected readonly period = inject(PeriodService);
-  protected readonly riskClass = riskClass;
   protected readonly fmtDateTime = fmtDateTime;
   protected readonly fmtDate = fmtDate;
   protected readonly nf = nf;

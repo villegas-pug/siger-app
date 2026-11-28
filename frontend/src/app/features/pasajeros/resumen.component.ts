@@ -1,3 +1,6 @@
+import { OperationalScoreComponent } from '../../shared/ui/operational-score.component';
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Resumen operativo del pasajero (vuelos/views.py:256-302, resumen_pasajero.html): seis pestañas.
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -6,7 +9,6 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService, apiMessage } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { PassengerSummary } from '../../domain/models/flights.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { countryName, nationalityLabel } from '../../domain/rules/countries';
 import { ageAt, fmtDate, fmtDateTime, todayLima } from '../../shared/utils/dates';
 import { initials } from '../../shared/utils/text';
@@ -24,7 +26,7 @@ const TABS: { key: Tab; label: string }[] = [
 
 @Component({
   selector: 'app-resumen-pasajero',
-  imports: [RouterLink, MatButtonModule],
+  imports: [OperationalScoreComponent, MetricIconComponent, OperationalBadgeComponent, RouterLink, MatButtonModule],
   templateUrl: './resumen.component.html',
   styleUrl: './resumen.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +39,6 @@ export class ResumenPasajeroComponent implements OnInit {
   protected readonly tab = signal<Tab>('personal');
   protected readonly data = signal<PassengerSummary | null>(null);
   protected readonly error = signal('');
-  protected readonly riskClass = riskClass;
   protected readonly fmtDate = fmtDate;
   protected readonly fmtDateTime = fmtDateTime;
   protected readonly countryName = countryName;

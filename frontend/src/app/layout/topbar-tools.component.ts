@@ -1,3 +1,4 @@
+import { OperationalBadgeComponent } from '../shared/ui/operational-badge.component';
 // Herramientas de la barra superior (base.html): periodo operativo, búsqueda global y alertas. Mismas reglas y textos que la v1.
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -15,11 +16,10 @@ import { Alert, AlertsResponse } from '../domain/models/platform.model';
 import { SearchResponse } from '../domain/models/flights.model';
 import { looksLikeFlightQuery } from '../domain/rules/search.rules';
 import { addDays, fmtShort, todayLima } from '../shared/utils/dates';
-import { riskClass } from '../domain/rules/score.rules';
 
 @Component({
   selector: 'app-topbar-tools',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [OperationalBadgeComponent, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './topbar-tools.component.html',
   styleUrl: './topbar-tools.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +32,6 @@ export class TopbarToolsComponent {
   protected readonly period = inject(PeriodService);
   protected readonly session = inject(SessionService);
   protected readonly sync = inject(SyncService);
-  protected readonly riskClass = riskClass;
   protected readonly fmtShort = fmtShort;
 
   // ----- Periodo -----
@@ -219,9 +218,6 @@ export class TopbarToolsComponent {
     void this.router.navigate([a.href], { queryParams: a.queryParams ?? {} });
   }
 
-  alertClass(level: Alert['level']): string {
-    return riskClass(level);
-  }
 
   @HostListener('document:click', ['$event.target'])
   onDocClick(target: EventTarget | null): void {

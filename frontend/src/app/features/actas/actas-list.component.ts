@@ -1,3 +1,6 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { MatMenuModule } from '@angular/material/menu';
+import { RowActionsComponent } from '../../shared/ui/row-actions.component';
 // Histórico de Actas Digitales (actas/views.py:listado, templates/actas/actas_list.html). Pestañas por estado, búsqueda por campo y acciones según estado y perfil.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
@@ -47,7 +50,7 @@ const ACTA_SORT = {
 
 @Component({
   selector: 'app-actas-list',
-  imports: [SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
+  imports: [OperationalBadgeComponent, MatMenuModule, RowActionsComponent, SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
   templateUrl: './actas-list.component.html',
   styleUrl: './actas-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -150,9 +153,6 @@ export class ActasListComponent {
     window.open(`/actas/imprimir/${acta.id}`, '_blank');
   }
 
-  statusClass(a: ActaView): string {
-    return a.workflow === 'COMPLETA' ? 'low' : a.workflow === 'EMITIDA' ? 'info' : 'gray';
-  }
 
   /** Estados de la v1: pestañas 1. Borrador, 2. Emitida (sin completas), 3. Completa. */
   tabCount(key: StatusTab): number {

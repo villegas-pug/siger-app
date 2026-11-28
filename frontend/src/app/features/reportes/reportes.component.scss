@@ -1,5 +1,10 @@
 
-.report-head { align-items: center; gap: 12px; }
+.report-head {
+  align-items: center; gap: 12px; padding: 16px;
+  background: linear-gradient(110deg, #fff 60%, var(--metric-bg, #eaf2fb));
+  border: 1px solid var(--border); border-inline-start: 4px solid var(--metric-line, var(--navy2));
+  border-radius: var(--radius);
+}
 .report-head .actions:empty { display: none; }
 .period { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 16px; }
 .period-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; min-width: 0; }
@@ -35,7 +40,6 @@
 .filter-result { margin: 3px 0 0; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
 .kpi { display: grid; gap: 3px; align-content: start; min-width: 0; border-top: 3px solid var(--navy2); }
-.kpi[data-kpi='ESC-02'], .kpi[data-kpi='EST-04'], .kpi[data-kpi='SEC-02'] { background: #fff8f1; border-top-color: var(--high); }
 .kpi-label { font-weight: 650; color: var(--muted); line-height: 1.25; }
 .kpi-value { color: var(--navy); font: 700 1.55rem var(--font-brand); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .kpi-sk { height: 100px; }
@@ -46,6 +50,10 @@
 .trend-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
 .trend-pair h3 { margin-bottom: 2px; }
 .attention { border-left: 4px solid var(--high); }
+.insight-panel, .priority-section { border-inline-start: 3px solid var(--metric-line, var(--navy2)); }
+.risk-report .priority-section { grid-column: 1 / -1; }
+.risk-report h2 { margin-bottom: 10px; }
+.report-person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .empty { color: var(--muted); text-align: center; padding: 14px; }
 .mt { margin-top: 16px; }
 
@@ -55,6 +63,8 @@
 @media (max-width: 599.98px) {
   .tabs button { flex: 1 1 95px; min-height: 44px; padding-inline: 6px; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-person { flex-direction: column; align-items: flex-start; }
+  .report-person .entity-link { display: grid; align-items: center; min-block-size: 44px; }
   .period, .report-filters { padding-inline: 12px; }
   .presets button { padding-inline: 8px; }
 }

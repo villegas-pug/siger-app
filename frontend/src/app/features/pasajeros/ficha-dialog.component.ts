@@ -1,3 +1,5 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { OperationalScoreComponent } from '../../shared/ui/operational-score.component';
 // "Ficha rápida" del padrón (pasajeros_list.html): ficha integral con consolidación ATSG, SIM-CALIDAD y SIM-ALERTA.
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -7,12 +9,11 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { PassengerFicha } from '../../domain/models/flights.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { fmtDate, fmtDateTime } from '../../shared/utils/dates';
 
 @Component({
   selector: 'app-ficha-dialog',
-  imports: [RouterLink, MatDialogModule, MatButtonModule],
+  imports: [OperationalBadgeComponent, OperationalScoreComponent, RouterLink, MatDialogModule, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Ficha integral del pasajero</h2>
@@ -25,10 +26,10 @@ import { fmtDate, fmtDateTime } from '../../shared/utils/dates';
           <span class="avatar" aria-hidden="true">{{ initials() }}</span>
           <div>
             <strong>{{ f.passenger.fullName }}</strong>
-            <div class="small muted">{{ f.passenger.nationality }} · {{ f.passenger.documentType }} {{ f.passenger.documentNumber }}</div>
+            <div class="small muted">{{ f.passenger.nationality }} · <app-operational-badge kind="type" [value]="f.passenger.documentType" /> {{ f.passenger.documentNumber }}</div>
             <div class="small muted">Nacimiento: {{ fmtDate(f.passenger.birthDate) }}</div>
           </div>
-          <div class="final"><span class="small muted">Riesgo final</span><span class="pill {{ riskClass(f.passenger.riskLevel) }}">{{ f.passenger.riskLevel }}</span></div>
+          <div class="final"><span class="small muted">Riesgo final</span><app-operational-badge kind="risk" [value]="f.passenger.riskLevel" /></div>
         </header>
 
         <section>
@@ -56,7 +57,7 @@ import { fmtDate, fmtDateTime } from '../../shared/utils/dates';
         <section>
           <h3>Evaluación ATSG / SIM</h3>
           <dl class="kv">
-            <div><dt>Score Total</dt><dd>{{ f.passenger.score }} pts</dd></div>
+            <div><dt>Score Total</dt><dd><app-operational-score [value]="f.passenger.score || f.passenger.scoreDetail.totalScore" /></dd></div>
             <div><dt>SIM Calidad</dt><dd>{{ f.passenger.simQuality || '—' }}</dd></div>
             <div><dt>SIM Alerta</dt><dd>{{ f.passenger.simAlertState ? 'SÍ' : 'NO' }}</dd></div>
           </dl>
@@ -98,7 +99,6 @@ export class FichaDialogComponent implements OnInit {
   protected readonly ref = inject<MatDialogRef<FichaDialogComponent>>(MatDialogRef);
   private readonly api = inject(ApiService);
   protected readonly session = inject(SessionService);
-  protected readonly riskClass = riskClass;
   protected readonly fmtDate = fmtDate;
   protected readonly fmtDateTime = fmtDateTime;
 

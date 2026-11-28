@@ -19,7 +19,7 @@
 
   <section class="panel status-bar" aria-live="polite">
     <span>Estado del acta:</span>
-    <span class="pill {{ statusLabel() === 'EMITIDA' ? 'info' : statusLabel() === 'COMPLETA' ? 'low' : 'gray' }}">{{ statusLabel() }}</span>
+    <app-operational-badge kind="status" [value]="statusLabel()" />
     <span class="small muted">
       @switch (statusLabel()) {
         @case ('BORRADOR') { Borrador editable · evidencias al emitir }

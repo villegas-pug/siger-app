@@ -8,5 +8,4 @@
 .filters mat-form-field { width: 100%; }
 .empty { color: var(--muted); text-align: center; padding: 24px; }
 .skel { height: 200px; }
-.danger { color: #b91c1c; }
-.actions-cell { white-space: normal; min-width: 220px; }
+.actions-cell { white-space: nowrap; }

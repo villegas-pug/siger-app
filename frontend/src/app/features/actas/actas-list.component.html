@@ -48,7 +48,7 @@
             <thead>
               <tr>
                 <th class="num">#</th><th>Acciones</th><th [appSort]="'number'" [sort]="sort">Número Acta</th><th [appSort]="'status'" [sort]="sort">Estado</th><th [appSort]="'expediente'" [sort]="sort">Expediente</th><th [appSort]="'passenger'" [sort]="sort">Pasajero</th>
-                <th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'flight'" [sort]="sort">Vuelo / Ruta</th><th [appSort]="'risk'" [sort]="sort">Evaluación</th><th [appSort]="'result'" [sort]="sort">Resultado final</th><th [appSort]="'inspector'" [sort]="sort">Inspector</th><th [appSort]="'date'" [sort]="sort">Fecha</th>
+                <th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'flight'" [sort]="sort">Vuelo / Ruta</th><th class="operational-column" [appSort]="'risk'" [sort]="sort">Evaluación</th><th [appSort]="'result'" [sort]="sort">Resultado final</th><th [appSort]="'inspector'" [sort]="sort">Inspector</th><th [appSort]="'date'" [sort]="sort">Fecha</th>
               </tr>
             </thead>
             <tbody>
@@ -56,34 +56,19 @@
                 <tr>
                   <td class="num muted">{{ d.total - ((d.page - 1) * d.pageSize) - i }}</td>
                   <td class="actions-cell">
-                    @if (a.status === 'BORRADOR') {
-                      <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'edit', acta_id: a.id }">Editar</a>
-                      @if (a.purgeKind === 'borrador') { <button mat-button type="button" class="danger" (click)="tools(a, 'eliminar')">Eliminar</button> }
-                    } @else {
-                      @if (d.canCorrect) { <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'correct', acta_id: a.id }">Corregir</a> }
-                      <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'view', acta_id: a.id }">Ver</a>
-                      <button mat-button type="button" (click)="print(a)">PDF</button>
-                      <button mat-button type="button" (click)="word(a)">Word</button>
-                      <button mat-button type="button" (click)="tools(a, 'anexos')">Anexos</button>
-                      @if (a.hasSignedPdf && a.evidenceCount > 0) {
-                        <a mat-flat-button color="primary" [routerLink]="['/actas/final', a.id]" title="Acta Final unificada (PDF)">Final</a>
-                        <button mat-button type="button" (click)="finalExcel(a)" title="Exportar Acta Final a Excel">Excel</button>
-                      }
-                      @if (a.purgeKind === 'antigua' && d.isAdmin) { <button mat-button type="button" class="danger" (click)="tools(a, 'eliminar')">Eliminar</button> }
-                    }
+                    <app-row-actions [menu]="rowActions" [context]="{ a: a }" [rowLabel]="a.actaNumber || a.draftId" />
                   </td>
                   <td class="strong">
                     {{ a.actaNumber || a.draftId }}
                     @if (a.correctionCount) { <span class="pill teal">{{ a.correctionCount }} corrección(es)</span> }
-                    @if (d.canCorrect && a.status === 'EMITIDA') { <button mat-icon-button type="button" (click)="tools(a, 'correlativo')" aria-label="Editar correlativo"><span class="material-symbols-outlined">edit</span></button> }
                   </td>
-                  <td><span class="pill {{ statusClass(a) }}">{{ a.workflowLabel }}</span></td>
+                  <td><app-operational-badge kind="status" [value]="a.workflow" /></td>
                   <td><span class="small">{{ a.expedienteLabel }}</span></td>
                   <td>{{ a.passengerName || '—' }}</td>
                   <td>{{ a.passengerDocument }} <span class="small muted">({{ a.passengerNationality }})</span></td>
                   <td>{{ a.flightCode }} <span class="small muted">({{ a.route }})</span></td>
-                  <td><span class="pill {{ a.riskEvaluation === 'ALTO' || a.riskEvaluation === 'EXTREMO' ? 'high' : a.riskEvaluation === 'MEDIO' ? 'medium' : 'low' }}">{{ a.riskEvaluation }}</span></td>
-                  <td>{{ a.finalResultLabel }}</td>
+                  <td class="operational-column"><app-operational-badge kind="risk" [value]="a.riskEvaluation" /></td>
+                  <td [attr.title]="a.finalResultLabel"><app-operational-badge kind="result" [value]="a.finalResult" /></td>
                   <td>{{ a.inspectorName || '—' }}</td>
                   <td class="nowrap">{{ fmtDateTime(a.createdAt) }}</td>
                 </tr>
@@ -91,6 +76,26 @@
             </tbody>
           </table>
         </div>
+        <mat-menu #rowActions="matMenu" xPosition="before">
+          <ng-template matMenuContent let-a="a">
+              @if (a.status === 'BORRADOR') {
+                <a mat-menu-item [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'edit', acta_id: a.id }"><span class="material-symbols-outlined action-icon" aria-hidden="true">edit</span>Editar</a>
+                @if (a.purgeKind === 'borrador') { <button mat-menu-item type="button" class="danger" (click)="tools(a, 'eliminar')"><span class="material-symbols-outlined action-icon" aria-hidden="true">delete</span>Eliminar</button> }
+              } @else {
+                @if (d.canCorrect) { <a mat-menu-item [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'correct', acta_id: a.id }"><span class="material-symbols-outlined action-icon" aria-hidden="true">edit_note</span>Corregir</a> }
+                <a mat-menu-item [routerLink]="['/actas/nueva']" [queryParams]="{ mode: 'view', acta_id: a.id }"><span class="material-symbols-outlined action-icon" aria-hidden="true">visibility</span>Ver acta</a>
+                <button mat-menu-item type="button" (click)="print(a)"><span class="material-symbols-outlined action-icon" aria-hidden="true">picture_as_pdf</span>Abrir PDF</button>
+                <button mat-menu-item type="button" (click)="word(a)"><span class="material-symbols-outlined action-icon" aria-hidden="true">description</span>Descargar Word</button>
+                <button mat-menu-item type="button" (click)="tools(a, 'anexos')"><span class="material-symbols-outlined action-icon" aria-hidden="true">attach_file</span>Ver anexos</button>
+                @if (a.hasSignedPdf && a.evidenceCount > 0) {
+                  <a mat-menu-item [routerLink]="['/actas/final', a.id]" title="Acta Final unificada (PDF)"><span class="material-symbols-outlined action-icon" aria-hidden="true">folder_open</span>Abrir acta final</a>
+                  <button mat-menu-item type="button" (click)="finalExcel(a)" title="Exportar Acta Final a Excel"><span class="material-symbols-outlined action-icon" aria-hidden="true">table_view</span>Exportar a Excel</button>
+                }
+                @if (a.purgeKind === 'antigua' && d.isAdmin) { <button mat-menu-item type="button" class="danger" (click)="tools(a, 'eliminar')"><span class="material-symbols-outlined action-icon" aria-hidden="true">delete</span>Eliminar</button> }
+              }
+              @if (d.canCorrect && a.status === 'EMITIDA') { <button mat-menu-item type="button" (click)="tools(a, 'correlativo')"><span class="material-symbols-outlined action-icon" aria-hidden="true">tag</span>Editar correlativo</button> }
+          </ng-template>
+        </mat-menu>
         <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
       }
     } @else {

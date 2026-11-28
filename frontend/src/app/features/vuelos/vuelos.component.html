@@ -81,7 +81,7 @@
             <thead>
               <tr>
                 <th class="num">#</th><th [appSort]="'code'" [sort]="sort">Vuelo</th><th [appSort]="'airline'" [sort]="sort">Aerolínea</th><th [appSort]="'origin'" [sort]="sort">Origen</th><th [appSort]="'destination'" [sort]="sort">Destino</th>
-                <th [appSort]="'departure'" [sort]="sort">Fecha salida</th><th [appSort]="'arrival'" [sort]="sort">Fecha llegada</th><th [appSort]="'operation'" [sort]="sort">Operación</th><th class="num" [appSort]="'pax'" [sort]="sort">Pasajeros</th><th [appSort]="'risk'" [sort]="sort">Riesgo</th>
+                <th [appSort]="'departure'" [sort]="sort">Fecha salida</th><th [appSort]="'arrival'" [sort]="sort">Fecha llegada</th><th [appSort]="'operation'" [sort]="sort">Operación</th><th class="num" [appSort]="'pax'" [sort]="sort">Pasajeros</th><th class="operational-column" [appSort]="'risk'" [sort]="sort">Riesgo</th>
               </tr>
             </thead>
             <tbody>
@@ -94,9 +94,9 @@
                   <td>{{ f.destinationCode }}<span class="small muted"> {{ f.destinationCity }}</span></td>
                   <td>{{ fmtDateTime(f.departureTime) }}</td>
                   <td>{{ fmtDateTime(f.arrivalTime) }}</td>
-                  <td>{{ f.operationType }}</td>
+                  <td><app-operational-badge kind="type" [value]="f.operationType" /></td>
                   <td class="num">{{ f.passengerCount }}</td>
-                  <td><span class="pill {{ riskClass(f.riskLevel) }}">{{ f.riskLevel }}</span></td>
+                  <td class="operational-column"><app-operational-badge kind="risk" [value]="f.riskLevel" /></td>
                 </tr>
               }
             </tbody>

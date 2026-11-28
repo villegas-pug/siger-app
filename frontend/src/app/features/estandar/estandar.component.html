@@ -25,10 +25,10 @@
   </section>
 
   <section class="kpis" aria-label="Resumen del vuelo">
-    <article class="panel kpi"><span class="kpi-label">Pasajeros</span><span class="kpi-value">{{ total() }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Campos en rojo</span><span class="kpi-value red">{{ redCells() }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Listos</span><span class="kpi-value ok">{{ ready() }}</span></article>
-    <article class="panel kpi"><span class="kpi-label">Estado</span><span class="kpi-value small">{{ state() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="groups" />Pasajeros</span><span class="kpi-value">{{ total() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="error" />Campos en rojo</span><span class="kpi-value red">{{ redCells() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="task_alt" />Listos</span><span class="kpi-value ok">{{ ready() }}</span></article>
+    <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="info" />Estado</span><app-operational-badge kind="status" [value]="state()" /></article>
   </section>
 
   <section class="panel" aria-labelledby="pax-title">
@@ -82,7 +82,7 @@
             </div>
             <dl>
               <dt>Documento</dt><dd [class.bad-text]="hasError(r, 'numero_documento')">{{ r.fields['tipo_documento'] }} {{ r.fields['numero_documento'] || '—' }}</dd>
-              <dt>Conclusión</dt><dd [class.bad-text]="hasError(r, 'conclusion_perfilamiento')">{{ r.fields['conclusion_perfilamiento'] || '—' }}</dd>
+              <dt>Conclusión</dt><dd [class.bad-text]="hasError(r, 'conclusion_perfilamiento')"><app-operational-badge kind="result" [value]="r.fields['conclusion_perfilamiento']" /></dd>
               <dt>Acción</dt><dd [class.bad-text]="hasError(r, 'acciones_perfilamiento')">{{ r.fields['acciones_perfilamiento'] || '—' }}</dd>
               <dt>Usuario</dt><dd>{{ r.savedBy || operator() }}</dd>
             </dl>
@@ -115,17 +115,22 @@
                 <tr>
                   <td class="strong">{{ b.flightCode }}</td><td>{{ fmtDate(b.flightDate) }}</td>
                   <td class="num">{{ b.importedRows }}</td><td class="num">{{ b.withConclusion }}</td><td class="num">{{ b.withoutConclusion }}</td>
-                  <td><span class="pill {{ statusClass(b.status) }}">{{ b.status }}</span></td>
+                  <td><app-operational-badge kind="status" [value]="b.status" /></td>
                   <td>{{ b.importedBy }}</td><td class="nowrap">{{ fmtDateTime(b.updatedAt) }}</td>
-                  <td class="nowrap">
-                    <button mat-button type="button" (click)="openReview(b)">Revisar</button>
-                    <button mat-button type="button" (click)="editBatch(b)">{{ b.withoutConclusion ? 'Continuar edición' : 'Editar' }}</button>
+                  <td class="actions-cell">
+                    <app-row-actions [menu]="rowActions" [context]="{ b: b }" [rowLabel]="b.flightCode" />
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        <mat-menu #rowActions="matMenu" xPosition="before">
+          <ng-template matMenuContent let-b="b">
+              <button mat-menu-item type="button" (click)="openReview(b)"><span class="material-symbols-outlined action-icon" aria-hidden="true">visibility</span>Revisar</button>
+              <button mat-menu-item type="button" (click)="editBatch(b)"><span class="material-symbols-outlined action-icon" aria-hidden="true">edit</span>{{ b.withoutConclusion ? 'Continuar edición' : 'Editar' }}</button>
+          </ng-template>
+        </mat-menu>
         <app-pager [page]="s.page" [pages]="s.pages" [total]="s.total" [pageSize]="s.pageSize" (pageChange)="goSaved($event)" />
       }
     } @else {
@@ -148,7 +153,7 @@
                 <td>{{ r.fields['apellidos_pax'] }}, {{ r.fields['nombre_pax'] }}</td>
                 <td [class.warn-cell]="hasError(r, 'numero_documento')">{{ r.fields['tipo_documento'] }} {{ r.fields['numero_documento'] || '—' }}</td>
                 <td>{{ r.fields['nacionalidad'] }}</td>
-                <td [class.warn-cell]="hasError(r, 'conclusion_perfilamiento')">{{ r.fields['conclusion_perfilamiento'] || 'SIN DATO' }}</td>
+                <td [class.warn-cell]="hasError(r, 'conclusion_perfilamiento')"><app-operational-badge kind="result" [value]="r.fields['conclusion_perfilamiento']" /></td>
                 <td [class.warn-cell]="hasError(r, 'acciones_perfilamiento')">{{ r.fields['acciones_perfilamiento'] || '—' }}</td>
               </tr>
             }

@@ -50,11 +50,11 @@
               <tbody>
                 @for (s of simRows(); track s.id) {
                   <tr class="clickable" (click)="open(s)">
-                    <td><span class="pill {{ levelClass(s.reviewLevel) }}">{{ s.reviewLevel }}</span></td>
+                    <td class="operational-column"><app-operational-badge kind="risk" [value]="s.reviewLevel" /></td>
                     <td class="strong">{{ s.passengerName }}</td>
-                    <td>{{ s.documentType }} {{ s.documentNumber }}</td>
+                    <td><app-operational-badge kind="type" [value]="s.documentType" /> {{ s.documentNumber }}</td>
                     <td>{{ s.nationality }}</td>
-                    <td><span class="pill {{ s.movementType === 'SALIDA' ? 'medium' : 'info' }}">{{ s.movementType }}</span></td>
+                    <td><app-operational-badge kind="type" [value]="s.movementType" /></td>
                     <td>{{ s.postName }}</td>
                     <td><span class="ellipsis">{{ s.riskCaseLabel || s.reason }}</span></td>
                   </tr>
@@ -88,9 +88,9 @@
               <tbody>
                 @for (c of caseRows(); track c.id) {
                   <tr class="clickable" (click)="open(c)">
-                    <td><span class="pill {{ levelClass(c.linkLevel) }}">{{ c.linkLevel }}</span></td>
+                    <td class="operational-column"><app-operational-badge kind="risk" [value]="c.linkLevel" /></td>
                     @if (tab() === 'contactos') {
-                      <td>{{ c.caseType === 'CONTACTO_TELEFONO' ? 'Teléfono' : 'Correo' }}</td>
+                      <td><app-operational-badge kind="type" [value]="c.caseType" /></td>
                       <td><span class="strong">{{ c.sharedData }}</span><br /><span class="small muted ellipsis">{{ c.caseKey }}</span></td>
                       <td>{{ c.occurrences }} / {{ c.passengerCount }} pax</td>
                       <td><span class="ellipsis">{{ c.passengerNamesRaw }}</span></td>

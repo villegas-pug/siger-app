@@ -15,7 +15,7 @@
   @if (data(); as d) {
     <div class="kpis">
       @for (k of d.kpis; track k.key) {
-        <article class="panel kpi"><span class="kpi-label">{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span></article>
+        <article class="panel kpi"><span class="kpi-label"><app-metric-icon [name]="metricIcons[k.key] || 'analytics'" />{{ k.label }}</span><span class="kpi-value">{{ k.value }}</span></article>
       }
     </div>
   }
@@ -87,19 +87,27 @@
                   <td>{{ r.hora_inicio_atencion || '—' }}</td>
                   <td>{{ r.hora_fin_atencion || '—' }}</td>
                   <td>{{ r.servidor_a_cargo }}</td>
-                  <td>{{ r.tipo_documento }} {{ r.numero_identidad }}<br /><span class="small muted">{{ r.pais_emite_documento }}</span></td>
+                  <td><app-operational-badge kind="type" [value]="r.tipo_documento" /> {{ r.numero_identidad }}<br /><span class="small muted">{{ r.pais_emite_documento }}</span></td>
                   <td class="strong">{{ r.primer_apellido }} {{ r.segundo_apellido }}, {{ r.nombres }}</td>
                   <td>{{ r.nacionalidad }}</td>
-                  <td><span class="pill {{ resultClass(r.resultado) }}">{{ r.resultado || 'PENDIENTE' }}</span></td>
+                  <td><app-operational-badge kind="result" [value]="r.resultado || 'PENDIENTE'" /></td>
                   <td>
-                    <span class="pill {{ r.estado === 'ANULADO' ? 'gray' : r.estado === 'BORRADOR' ? 'medium' : 'info' }}">{{ r.estado }}</span>
+                    <app-operational-badge kind="status" [value]="r.estado" />
                   </td>
-                  <td class="nowrap"><a mat-button [routerLink]="['/atenas', r.id]">Ver</a> · <a mat-button [routerLink]="['/atenas', r.id, 'editar']">Editar</a></td>
+                  <td class="actions-cell">
+                    <app-row-actions [menu]="rowActions" [context]="{ r: r }" [rowLabel]="r.codigo" />
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        <mat-menu #rowActions="matMenu" xPosition="before">
+          <ng-template matMenuContent let-r="r">
+              <a mat-menu-item [routerLink]="['/atenas', r.id]"><span class="material-symbols-outlined action-icon" aria-hidden="true">visibility</span>Ver detalle</a>
+              <a mat-menu-item [routerLink]="['/atenas', r.id, 'editar']"><span class="material-symbols-outlined action-icon" aria-hidden="true">edit</span>Editar</a>
+          </ng-template>
+        </mat-menu>
         <app-pager [page]="d.page" [pages]="d.pages" [total]="d.total" [pageSize]="d.pageSize" (pageChange)="goPage($event)" />
       }
     }

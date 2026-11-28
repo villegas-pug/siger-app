@@ -1,3 +1,7 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { MatMenuModule } from '@angular/material/menu';
+import { RowActionsComponent } from '../../shared/ui/row-actions.component';
 // Administración de usuarios (usuarios/views.py, templates/usuarios/usuarios.html). Solo administrador.
 // Alta, edición, restablecer contraseña, activar/desactivar, matriz de accesos por perfil y bitácora administrativa.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
@@ -41,7 +45,7 @@ const USER_SORT = {
 
 @Component({
   selector: 'app-usuarios',
-  imports: [SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MetricIconComponent, OperationalBadgeComponent, MatMenuModule, RowActionsComponent, SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './usuarios.component.html',
   styleUrl: './usuarios.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -5,6 +5,9 @@
       <p class="lead">
         @if (result(); as r) { {{ nf(r.total) }} registros · se muestran 50 por página para no saturar el navegador. } @else { Cargando padrón… }
       </p>
+      @if (applied()['risk']; as risk) {
+        <p class="active-risk small">Riesgo filtrado <app-operational-badge kind="risk" [value]="risk" [label]="risk === 'ALTO_EXTREMO' ? 'Alto y extremo' : risk" /></p>
+      }
     </div>
   </header>
 
@@ -13,6 +16,7 @@
     <mat-form-field appearance="outline"><mat-label>Riesgo</mat-label>
       <mat-select formControlName="risk">
         <mat-option value="">Todos los niveles</mat-option>
+        <mat-option value="ALTO_EXTREMO">Alto y extremo</mat-option>
         <mat-option value="EXTREMO">Riesgo extremo</mat-option>
         <mat-option value="ALTO">Riesgo alto</mat-option>
         <mat-option value="MEDIO">Riesgo medio</mat-option>
@@ -35,32 +39,37 @@
         <div class="table-wrap">
           <table class="data">
             <thead>
-              <tr><th class="num">#</th><th [appSort]="'name'" [sort]="sort">Pasajero</th><th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th><th [appSort]="'flight'" [sort]="sort">Vuelo</th><th [appSort]="'pnr'" [sort]="sort">PNR</th><th [appSort]="'seat'" [sort]="sort">Asiento</th><th [appSort]="'risk'" [sort]="sort">Riesgo ATSG</th><th class="num" [appSort]="'score'" [sort]="sort">Score</th><th>Acciones</th></tr>
+              <tr><th class="num">#</th><th [appSort]="'name'" [sort]="sort">Pasajero</th><th class="operational-column" [appSort]="'risk'" [sort]="sort">Riesgo ATSG</th><th class="num operational-column" [appSort]="'score'" [sort]="sort">Score</th><th>Acciones</th><th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th><th [appSort]="'flight'" [sort]="sort">Vuelo</th><th [appSort]="'pnr'" [sort]="sort">PNR</th><th [appSort]="'seat'" [sort]="sort">Asiento</th></tr>
             </thead>
             <tbody>
               @for (p of rows(); track p.id; let i = $index) {
                 <tr>
                   <td class="num muted">{{ (r.page - 1) * r.pageSize + i + 1 }}</td>
                   <td class="strong">{{ p.fullName }}</td>
-                  <td>{{ p.documentType }}: {{ p.documentNumber }}</td>
+                  <td class="operational-column"><app-operational-badge kind="risk" [value]="p.riskLevel" /></td>
+                  <td class="num operational-column"><app-operational-score [value]="p.score" /></td>
+                  <td class="actions-cell">
+                    <app-row-actions [menu]="rowActions" [context]="{ p: p }" [rowLabel]="p.fullName" />
+                  </td>
+                  <td><app-operational-badge kind="type" [value]="p.documentType" /> {{ p.documentNumber }}</td>
                   <td>{{ p.nationality }}</td>
                   <td>{{ p.flightCode || '—' }}</td>
                   <td>{{ p.pnr || '—' }}</td>
                   <td>{{ p.seat || '—' }}</td>
-                  <td><span class="pill {{ riskClass(p.riskLevel) }}">{{ p.riskLevel }}</span></td>
-                  <td class="num">{{ p.score }}</td>
-                  <td class="nowrap">
-                    <a mat-button [routerLink]="['/vuelos/pasajeros', p.id]">Ver resumen ↗</a>
-                    <button mat-button type="button" (click)="openFicha(p)">Ficha rápida</button>
-                    @if (session.can('secundario')) {
-                      <a mat-button [routerLink]="['/actas/nueva']" [queryParams]="{ passenger_id: p.id }">Crear acta</a>
-                    }
-                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        <mat-menu #rowActions="matMenu" xPosition="before">
+          <ng-template matMenuContent let-p="p">
+              <a mat-menu-item [routerLink]="['/vuelos/pasajeros', p.id]"><span class="material-symbols-outlined action-icon" aria-hidden="true">visibility</span>Ver resumen</a>
+              <button mat-menu-item type="button" (click)="openFicha(p)"><span class="material-symbols-outlined action-icon" aria-hidden="true">badge</span>Ficha rápida</button>
+              @if (session.can('secundario')) {
+                <a mat-menu-item [routerLink]="['/actas/nueva']" [queryParams]="{ passenger_id: p.id }"><span class="material-symbols-outlined action-icon" aria-hidden="true">post_add</span>Crear acta</a>
+              }
+          </ng-template>
+        </mat-menu>
         <app-pager [page]="r.page" [pages]="r.pages" [total]="r.total" [pageSize]="r.pageSize" (pageChange)="goPage($event)" />
       }
     } @else {

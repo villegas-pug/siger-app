@@ -1,3 +1,4 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
 // Detalle de una atención Red Atenas (templates/atenas/detail.html). Anular no pide motivo, como en la v1.
 import { ChangeDetectionStrategy, Component, inject, input, signal, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ import { fmtDate, fmtTime } from '../../shared/utils/dates';
 
 @Component({
   selector: 'app-atenas-detail',
-  imports: [RouterLink, MatButtonModule],
+  imports: [OperationalBadgeComponent, RouterLink, MatButtonModule],
   template: `
     <div class="page">
       @if (item(); as r) {
@@ -20,10 +21,10 @@ import { fmtDate, fmtTime } from '../../shared/utils/dates';
             <h1>{{ r.codigo }}</h1>
             <p class="lead">{{ fullName(r) }} · {{ r.tipo_documento }} {{ r.numero_identidad }} · {{ fmtDate(r.fecha) }}</p>
             <div class="row">
-              <span class="pill {{ r.resultado === 'AUTÉNTICO' ? 'ok' : r.resultado === 'FALSO' ? 'bad' : 'gray' }}">{{ r.resultado || 'SIN RESULTADO' }}</span>
+              <app-operational-badge kind="result" [value]="r.resultado || 'PENDIENTE'" />
               @if (r.detenido === 'SI') { <span class="pill bad">DETENIDO</span> }
               @if (r.interceptado === 'SI') { <span class="pill bad">INTERCEPTADO</span> }
-              <span class="pill {{ r.estado === 'ANULADO' ? 'gray' : 'info' }}">Estado: {{ r.estado }}</span>
+              <app-operational-badge kind="status" [value]="r.estado" />
             </div>
           </div>
           <div class="actions">
@@ -61,7 +62,7 @@ import { fmtDate, fmtTime } from '../../shared/utils/dates';
             <h2>Documento y titular</h2>
             <dl class="defs">
               <dt>¿Conoce el documento?</dt><dd>{{ r.conoce_documento || '—' }}</dd>
-              <dt>País emisor · tipo</dt><dd>{{ r.pais_emite_documento || '—' }} · {{ r.tipo_documento || '—' }}</dd>
+              <dt>País emisor · tipo</dt><dd>{{ r.pais_emite_documento || '—' }} · <app-operational-badge kind="type" [value]="r.tipo_documento" /></dd>
               <dt>N° identidad · soporte</dt><dd>{{ r.numero_identidad || '—' }} · {{ r.numero_soporte || '—' }}</dd>
               <dt>Nacionalidad · año</dt><dd>{{ r.nacionalidad || '—' }} · {{ r.anio_expedicion ?? '—' }}</dd>
               <dt>Titular</dt><dd>{{ fullName(r) }}</dd>
@@ -75,7 +76,7 @@ import { fmtDate, fmtTime } from '../../shared/utils/dates';
               <dt>Comentarios</dt><dd>{{ r.comentarios || '—' }}</dd>
               <dt>Ruta</dt><dd>{{ r.ruta || '—' }}</dd>
               <dt>Consulta · país Red Atenas</dt><dd>{{ r.consulta_red_atenas }} · {{ r.pais_red_atenas || '—' }}</dd>
-              <dt>Resultado</dt><dd>{{ r.resultado || '—' }}</dd>
+              <dt>Resultado</dt><dd><app-operational-badge kind="result" [value]="r.resultado || 'PENDIENTE'" /></dd>
               <dt>Detenido · interceptado · informe</dt><dd>{{ r.detenido }} · {{ r.interceptado }} · {{ r.informe_tecnico }}</dd>
               <dt>N° NI / Informe</dt><dd>{{ r.numero_ni_informe || '—' }}</dd>
               <dt>Acciones</dt><dd>{{ r.acciones_resultado || '—' }}</dd>

@@ -1,3 +1,7 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { MatMenuModule } from '@angular/material/menu';
+import { RowActionsComponent } from '../../shared/ui/row-actions.component';
 // Equipo de Campo · listado, formulario y detalle (campo/views.py, templates/campo/*). Mismas reglas que la v1.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
@@ -35,12 +39,13 @@ const CAMPO_SORT = {
 
 @Component({
   selector: 'app-campo-list',
-  imports: [SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
+  imports: [MetricIconComponent, OperationalBadgeComponent, MatMenuModule, RowActionsComponent, SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
   templateUrl: './campo-list.component.html',
   styleUrl: '../registros.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CampoListComponent {
+  protected readonly metricIcons: Record<string, string> = { hoy: 'event', riesgo: 'gpp_maybe', inadmitidos: 'block', otros: 'more_horiz', total: 'filter_alt' };
   protected readonly sort = new TableSort();
   protected readonly rows = computed(() => this.sort.apply(this.data()?.items ?? [], CAMPO_SORT));
   private readonly latest = new Latest();
@@ -109,12 +114,6 @@ export class CampoListComponent {
     }
   }
 
-  tipoClass(t: string): string {
-    if (t === 'PERSONA DE RIESGO') return 'extreme';
-    if (t === 'INADMITIDOS') return 'high';
-    if (t === 'HIT') return 'pink';
-    return 'indigo';
-  }
 }
 
 @Component({
@@ -252,17 +251,17 @@ export class CampoFormComponent implements OnInit {
 
 @Component({
   selector: 'app-campo-detail',
-  imports: [RouterLink, MatButtonModule],
+  imports: [OperationalBadgeComponent, RouterLink, MatButtonModule],
   template: `
     <div class="page">
       @if (item(); as r) {
         <header class="page-head">
           <div>
             <h1>{{ r.codigo }}</h1>
-            <p class="lead">{{ r.tipo_ocurrencia || 'Sin tipo' }} · {{ fmtDate(r.fecha) }}{{ r.hora ? ' · ' + r.hora : '' }} · {{ r.ubicacion || 'Sin ubicación' }}</p>
+            <p class="lead">{{ fmtDate(r.fecha) }}{{ r.hora ? ' · ' + r.hora : '' }} · {{ r.ubicacion || 'Sin ubicación' }}</p>
             <div class="row">
-              @if (r.tipo_ocurrencia) { <span class="pill {{ tipoClass(r.tipo_ocurrencia) }}">{{ r.tipo_ocurrencia }}</span> }
-              <span class="pill {{ r.estado === 'ANULADO' ? 'gray' : 'info' }}">Estado: {{ r.estado }}</span>
+              @if (r.tipo_ocurrencia) { <app-operational-badge kind="type" [value]="r.tipo_ocurrencia" /> }
+              <app-operational-badge kind="status" [value]="r.estado" />
             </div>
           </div>
           <div class="actions">
@@ -333,12 +332,6 @@ export class CampoDetailComponent implements OnInit {
     }
   }
 
-  tipoClass(t: string): string {
-    if (t === 'PERSONA DE RIESGO') return 'extreme';
-    if (t === 'INADMITIDOS') return 'high';
-    if (t === 'HIT') return 'pink';
-    return 'indigo';
-  }
 
   async annul(r: CampoOcurrencia): Promise<void> {
     if (!confirm('¿Anular esta ocurrencia?')) return;

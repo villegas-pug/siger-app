@@ -1,3 +1,6 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { OperationalScoreComponent } from '../../shared/ui/operational-score.component';
 // Reportes y Estadísticas (reportes/views.py, dashboards.py, reportes.js) con ECharts y filtros cruzados coherentes.
 import { Latest } from '../../shared/utils/latest';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
@@ -11,7 +14,7 @@ import { ApiService, apiMessage } from '../../core/api/api.service';
 import { PeriodService } from '../../core/period/period.service';
 import { SessionService } from '../../core/auth/session.service';
 import { ViewportService } from '../../core/layout/viewport.service';
-import { CHART_COLORS as COLORS, labeledBars, riskColor } from '../../core/charts/chart-options';
+import { CHART_COLORS as COLORS, labeledBars, resultColor, riskColor } from '../../core/charts/chart-options';
 import { LabelN } from '../../domain/models/common.model';
 import {
   EscritorioItem, EstandarItem, ReportDataset, SecundarioItem, daysOf, escritorioDashboard, estadisticas, estandarDashboard,
@@ -22,6 +25,7 @@ import { addDays, fmtDate, fmtShort, todayLima } from '../../shared/utils/dates'
 type Tab = 'escritorio' | 'estandar' | 'secundario' | 'riesgo' | 'volumenes' | 'graficos';
 type Dim = 'nacionalidad' | 'sexo' | 'ciudad' | 'aerolinea' | 'riesgo' | 'origen' | 'movimiento' | 'nivel' | 'edad';
 interface Filter { dim: Dim; value: string }
+interface TrendSeries { name: string; data: number[]; color: string; dashed?: boolean }
 
 const TITLES: Record<Tab, string> = {
   graficos: 'Estadísticas de la plataforma',
@@ -33,9 +37,27 @@ const TITLES: Record<Tab, string> = {
 };
 const DIM_LABEL: Record<Dim, string> = { nacionalidad: 'Nacionalidad', sexo: 'Sexo', ciudad: 'Ciudad', aerolinea: 'Aerolínea', riesgo: 'Riesgo', origen: 'Origen', movimiento: 'Movimiento', nivel: 'Nivel', edad: 'Edad' };
 
+const METRICS: Record<string, readonly [icon: string, tone?: string]> = {
+  'ESC-01': ['fact_check'], 'ESC-02': ['gpp_maybe', 'high'], 'ESC-03': ['percent', 'high'],
+  'ESC-04': ['forward', 'teal'], 'ESC-05': ['verified', 'teal'], 'ESC-06': ['notifications_active', 'medium'],
+  'ESC-07': ['groups'], 'ESC-08': ['show_chart'],
+  'EST-01': ['fact_check'], 'EST-02': ['swap_horiz'], 'EST-03': ['shield', 'low'],
+  'EST-04': ['warning', 'high'], 'EST-05': ['forward', 'teal'], 'EST-06': ['percent', 'teal'],
+  'EST-07': ['verified', 'teal'], 'EST-08': ['forum'],
+  'SEC-01': ['fact_check'], 'SEC-02': ['gpp_maybe', 'high'], 'SEC-03': ['percent', 'high'],
+  'SEC-04': ['place'], 'SEC-05': ['leaderboard'], 'SEC-06': ['category'],
+  'SEC-07': ['schedule'], 'SEC-08': ['notifications_active', 'medium'],
+  'R-1': ['crisis_alert', 'extreme'], 'R-2': ['warning', 'high'], 'R-3': ['visibility', 'medium'],
+  'R-4': ['shield', 'low'], 'R-5': ['flag', 'medium'], 'R-6': ['folder_open'],
+  'V-1': ['desktop_windows'], 'V-2': ['flight'], 'V-3': ['fact_check', 'teal'],
+  'V-4': ['description', 'teal'], 'V-5': ['warning', 'high'], 'V-6': ['groups'],
+  'G-1': ['groups'], 'G-2': ['flight'], 'G-3': ['fact_check'],
+  'G-4': ['description', 'teal'], 'G-5': ['folder_open', 'high'], 'G-6': ['event_busy'],
+};
+
 @Component({
   selector: 'app-reportes',
-  imports: [NgxEchartsDirective, MatButtonModule, RouterLink],
+  imports: [MetricIconComponent, OperationalBadgeComponent, OperationalScoreComponent, NgxEchartsDirective, MatButtonModule, RouterLink],
   templateUrl: './reportes.component.html',
   styleUrl: './reportes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +76,10 @@ export class ReportesComponent {
   protected readonly titles = TITLES;
   protected readonly dimLabel = DIM_LABEL;
   protected readonly fmtDate = fmtDate;
+  protected metric(code: string) {
+    const [icon, tone = 'info'] = METRICS[code] ?? ['analytics'];
+    return { icon, tone };
+  }
   /** SVG: gráficos nítidos, accesibles y con elementos clicables (filtros cruzados). */
   protected readonly svg = { renderer: 'svg' as const };
 
@@ -260,7 +286,7 @@ export class ReportesComponent {
     });
   }
 
-  private line(series: { name: string; data: number[]; color: string }[], unit: string, alignWithLegend = false): EChartsCoreOption {
+  private line(series: TrendSeries[], unit: string, alignWithLegend = false): EChartsCoreOption {
     const dates = this.days();
     const zoom = dates.length > 31;
     return {
@@ -280,8 +306,9 @@ export class ReportesComponent {
       },
       dataZoom: zoom ? [{ type: 'inside', zoomOnMouseWheel: 'ctrl' }, { type: 'slider', height: 16, bottom: 3 }] : [],
       series: series.map((item) => ({
-        type: 'line', name: item.name, data: item.data, symbolSize: 6, showSymbol: dates.length <= 31,
-        itemStyle: { color: item.color }, lineStyle: { width: 2.5 },
+        type: 'line', name: item.name, data: item.data, symbol: item.dashed ? 'diamond' : 'circle',
+        symbolSize: 6, showSymbol: dates.length <= 31,
+        itemStyle: { color: item.color }, lineStyle: { width: 2.5, type: item.dashed ? 'dashed' : 'solid' },
       })),
     };
   }
@@ -354,15 +381,15 @@ export class ReportesComponent {
     return {
       tendencia: this.line([
         { name: 'Pasajeros', data: g.tendencia.pasajeros, color: COLORS.blue },
-        { name: 'Riesgo alto', data: g.tendencia.alto, color: COLORS.high },
+        { name: 'Riesgo alto', data: g.tendencia.alto, color: COLORS.high, dashed: true },
       ], 'Pasajeros'),
       tendenciaActas: this.line([{ name: 'Actas emitidas', data: g.tendencia.actas, color: COLORS.navy }], 'Actas', true),
       distribucion: this.bars(g.distribucion, 'Pasajeros', riskColor),
       volumenes: this.bars(g.volumenes, 'Registros', COLORS.teal),
-      resultado: this.bars(g.resultadoActas, 'Actas', (label) => label === 'PERSONA DE RIESGO' ? COLORS.high : COLORS.teal),
+      resultado: this.bars(g.resultadoActas, 'Actas', resultColor),
       rangos: this.bars(g.rangosScore, 'Pasajeros', COLORS.navy),
       nacionalidades: this.bars(g.nacionalidades, 'Pasajeros'),
-      casos: this.bars(g.casosTipo, 'Casos', COLORS.high),
+      casos: this.bars(g.casosTipo, 'Casos', COLORS.blue),
     };
   });
 }

@@ -16,11 +16,11 @@
 
   @if (stats(); as s) {
     <div class="kpis">
-      <article class="panel kpi"><span class="kpi-label">Total</span><span class="kpi-value">{{ s.total }}</span><span class="small muted">Cuentas registradas</span></article>
-      <article class="panel kpi"><span class="kpi-label">Activos</span><span class="kpi-value">{{ s.active }}</span><span class="small muted">Pueden iniciar sesión</span></article>
-      <article class="panel kpi"><span class="kpi-label">Inactivos</span><span class="kpi-value">{{ s.inactive }}</span><span class="small muted">Baja lógica</span></article>
-      <article class="panel kpi"><span class="kpi-label">Administradores</span><span class="kpi-value">{{ s.admins }}</span><span class="small muted">Acceso al módulo usuarios</span></article>
-      <article class="panel kpi"><span class="kpi-label">Perfiles</span><span class="kpi-value">{{ s.byRole.length }}</span><span class="small muted">Roles institucionales</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="groups" />Total</span><span class="kpi-value">{{ s.total }}</span><span class="small muted">Cuentas registradas</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="person_check" />Activos</span><span class="kpi-value">{{ s.active }}</span><span class="small muted">Pueden iniciar sesión</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="person_off" />Inactivos</span><span class="kpi-value">{{ s.inactive }}</span><span class="small muted">Baja lógica</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="admin_panel_settings" />Administradores</span><span class="kpi-value">{{ s.admins }}</span><span class="small muted">Acceso al módulo usuarios</span></article>
+      <article class="panel kpi"><span class="kpi-label"><app-metric-icon name="badge" />Perfiles</span><span class="kpi-value">{{ s.byRole.length }}</span><span class="small muted">Roles institucionales</span></article>
     </div>
   }
 
@@ -114,13 +114,11 @@
                 <td><span class="pill {{ roleClass(u.role) }}">{{ u.roleLabel }}</span></td>
                 <td>{{ u.cip || '—' }}</td>
                 <td>{{ u.office || u.positionTitle || '—' }}</td>
-                <td><span class="pill {{ u.isActive ? 'low' : 'extreme' }}">{{ u.isActive ? 'Activo' : 'Inactivo' }}</span></td>
+                <td><app-operational-badge kind="status" [value]="u.isActive ? 'ACTIVO' : 'INACTIVO'" /></td>
                 <td>{{ fmtDateTime(u.lastLogin) }}</td>
-                <td class="nowrap">
-                  <button mat-button type="button" (click)="openEdit(u)">Editar</button>
-                  <button mat-button type="button" (click)="openReset(u)">Contraseña</button>
-                  <button mat-button type="button" [disabled]="u.id === session.user()?.id && u.isActive" (click)="toggleActive(u)">{{ u.isActive ? 'Desactivar' : 'Activar' }}</button>
-                </td>
+                <td class="actions-cell">
+                    <app-row-actions [menu]="rowActions" [context]="{ u: u }" [rowLabel]="u.username" />
+                  </td>
               </tr>
             } @empty {
               <tr><td colspan="8" class="empty">No hay usuarios con esos filtros.</td></tr>
@@ -128,6 +126,13 @@
           </tbody>
         </table>
       </div>
+        <mat-menu #rowActions="matMenu" xPosition="before">
+          <ng-template matMenuContent let-u="u">
+              <button mat-menu-item type="button" (click)="openEdit(u)"><span class="material-symbols-outlined action-icon" aria-hidden="true">edit</span>Editar</button>
+              <button mat-menu-item type="button" (click)="openReset(u)"><span class="material-symbols-outlined action-icon" aria-hidden="true">key</span>Restablecer contraseña</button>
+              <button mat-menu-item type="button" [disabled]="u.id === session.user()?.id && u.isActive" (click)="toggleActive(u)"><span class="material-symbols-outlined action-icon" aria-hidden="true">manage_accounts</span>{{ u.isActive ? 'Desactivar' : 'Activar' }}</button>
+          </ng-template>
+        </mat-menu>
     </section>
   }
 

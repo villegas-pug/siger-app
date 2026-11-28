@@ -111,7 +111,6 @@
   gap: 6px 16px; padding: 8px 16px;
   font-size: .8rem; color: var(--muted); border-top: 1px solid var(--border); background: #fff;
 }
-.footer img { display: block; width: 124px; max-width: 100%; height: auto; }
 .status-ok { color: #15803d; font-weight: 600; }
 
 @media (min-width: 600px) and (max-width: 1299.98px) {
@@ -137,7 +136,6 @@
   .user-btn { grid-column: 3; grid-row: 2; min-width: 44px; justify-self: end; padding: 3px 5px; }
   .user-btn .material-symbols-outlined, .user-meta { display: none; }
   .footer { padding-inline: 12px; font-size: .75rem; }
-  .footer img { width: 112px; }
 }
 
 @media print {

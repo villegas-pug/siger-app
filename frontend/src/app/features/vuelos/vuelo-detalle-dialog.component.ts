@@ -1,3 +1,5 @@
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { OperationalScoreComponent } from '../../shared/ui/operational-score.component';
 // Modal "Detalle operativo del vuelo" (vuelos_list.html): datos del vuelo y pasajeros manifestados ordenados por score, con filtros del lado cliente.
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -12,7 +14,6 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FlightDetail } from '../../domain/models/flights.model';
-import { riskClass } from '../../domain/rules/score.rules';
 import { fmtDateTime } from '../../shared/utils/dates';
 import { fold } from '../../shared/utils/text';
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
@@ -31,7 +32,7 @@ const PAX_SORT = {
 
 @Component({
   selector: 'app-vuelo-detalle-dialog',
-  imports: [ReactiveFormsModule, RouterLink, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, SortHeaderDirective],
+  imports: [OperationalBadgeComponent, OperationalScoreComponent, ReactiveFormsModule, RouterLink, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, SortHeaderDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Detalle operativo del vuelo</h2>
@@ -46,7 +47,7 @@ const PAX_SORT = {
           <div><dt>Aerolínea</dt><dd>{{ d.flight.airline || '—' }}</dd></div>
           <div><dt>Salida</dt><dd>{{ fmtDateTime(d.flight.departureTime) }}</dd></div>
           <div><dt>Llegada</dt><dd>{{ fmtDateTime(d.flight.arrivalTime) }}</dd></div>
-          <div><dt>Nivel de riesgo</dt><dd><span class="pill {{ riskClass(d.flight.riskLevel) }}">{{ d.flight.riskLevel }}</span></dd></div>
+          <div><dt>Nivel de riesgo</dt><dd><app-operational-badge kind="risk" [value]="d.flight.riskLevel" /></dd></div>
         </dl>
 
         <h3>Pasajeros manifestados ({{ d.passengers.length }})</h3>
@@ -67,19 +68,19 @@ const PAX_SORT = {
             <table class="data">
               <thead><tr>
                 <th [appSort]="'name'" [sort]="sort">Nombre</th><th [appSort]="'doc'" [sort]="sort">Documento</th><th [appSort]="'nationality'" [sort]="sort">Nacionalidad</th>
-                <th [appSort]="'seat'" [sort]="sort">Asiento</th><th [appSort]="'pnr'" [sort]="sort">PNR</th><th [appSort]="'risk'" [sort]="sort">Riesgo</th>
-                <th class="num" [appSort]="'score'" [sort]="sort">Score</th><th></th>
+                <th [appSort]="'seat'" [sort]="sort">Asiento</th><th [appSort]="'pnr'" [sort]="sort">PNR</th><th class="operational-column" [appSort]="'risk'" [sort]="sort">Riesgo</th>
+                <th class="num operational-column" [appSort]="'score'" [sort]="sort">Score</th><th></th>
               </tr></thead>
               <tbody>
                 @for (p of rows(); track p.id) {
                   <tr>
                     <td class="strong">{{ p.fullName }}</td>
-                    <td>{{ p.documentType }} {{ p.documentNumber }}</td>
+                    <td><app-operational-badge kind="type" [value]="p.documentType" /> {{ p.documentNumber }}</td>
                     <td>{{ p.nationality }}</td>
                     <td>{{ p.seat || '—' }}</td>
                     <td>{{ p.pnr || '—' }}</td>
-                    <td><span class="pill {{ riskClass(p.riskLevel) }}">{{ p.riskLevel }}</span></td>
-                    <td class="num">{{ p.score }}</td>
+                    <td class="operational-column"><app-operational-badge kind="risk" [value]="p.riskLevel" /></td>
+                    <td class="num operational-column"><app-operational-score [value]="p.score" /></td>
                     <td>@if (session.can('pasajeros')) { <a mat-button [routerLink]="['/vuelos/pasajeros', p.id]" target="_blank">Ver resumen ↗</a> }</td>
                   </tr>
                 }
@@ -111,7 +112,6 @@ export class VueloDetalleDialogComponent implements OnInit {
   protected readonly data = inject<{ flightId: number }>(MAT_DIALOG_DATA);
   private readonly api = inject(ApiService);
   protected readonly session = inject(SessionService);
-  protected readonly riskClass = riskClass;
   protected readonly fmtDateTime = fmtDateTime;
   protected readonly levels = ['EXTREMO', 'ALTO', 'MEDIO', 'BAJO'];
   protected readonly sort = new TableSort();

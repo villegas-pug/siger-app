@@ -1,3 +1,4 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
 // Bitácora de auditoría (auditoria/views.py, templates/auditoria/bitacora.html). Solo administrador.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
@@ -30,7 +31,7 @@ const AUDIT_SORT = {
 
 @Component({
   selector: 'app-auditoria',
-  imports: [SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
+  imports: [MetricIconComponent, SortHeaderDirective, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
   templateUrl: './auditoria.component.html',
   styleUrl: './auditoria.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

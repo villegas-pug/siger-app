@@ -1,3 +1,7 @@
+import { MetricIconComponent } from '../../shared/ui/metric-icon.component';
+import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
+import { MatMenuModule } from '@angular/material/menu';
+import { RowActionsComponent } from '../../shared/ui/row-actions.component';
 // Grupo Atenas · listado (atenas/views.py:list, templates/atenas/list.html). Filtros, KPIs del día y exportación Excel.
 import { SortColumn, SortHeaderDirective, TableSort } from '../../shared/ui/table-sort';
 import { Latest } from '../../shared/utils/latest';
@@ -34,12 +38,13 @@ const ATENAS_SORT = {
 
 @Component({
   selector: 'app-atenas-list',
-  imports: [SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
+  imports: [MetricIconComponent, OperationalBadgeComponent, MatMenuModule, RowActionsComponent, SortHeaderDirective, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, PagerComponent],
   templateUrl: './atenas-list.component.html',
   styleUrl: '../registros.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AtenasListComponent {
+  protected readonly metricIcons: Record<string, string> = { hoy: 'event', autenticos: 'verified', falsos: 'cancel', detenidos: 'pause_circle', total: 'filter_alt' };
   protected readonly sort = new TableSort();
   protected readonly rows = computed(() => this.sort.apply(this.data()?.items ?? [], ATENAS_SORT));
   private readonly latest = new Latest();
@@ -113,9 +118,4 @@ export class AtenasListComponent {
     }
   }
 
-  resultClass(r: string): string {
-    if (r === 'AUTÉNTICO') return 'ok';
-    if (r === 'FALSO') return 'bad';
-    return 'gray';
-  }
 }
