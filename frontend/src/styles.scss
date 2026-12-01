@@ -190,6 +190,9 @@ a { color: var(--blue); }
 .mat-mdc-menu-item .action-icon { margin-inline-end: 10px; color: var(--navy2); }
 .mat-mdc-menu-item.danger { color: var(--err-tx); }
 .mat-mdc-menu-item.danger .action-icon { color: inherit; }
+// Menú de capas del Radar LIM (el panel vive en el overlay, fuera del componente).
+.radar-layers-menu .menu-title { display: block; padding: 6px 16px 2px; color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.radar-layers-menu .mat-mdc-menu-item .material-symbols-outlined { margin-inline-end: 10px; color: var(--navy2); }
 
 // ---------- Tablas ----------
 .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }

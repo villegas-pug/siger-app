@@ -15,10 +15,8 @@
         <mat-button-toggle value="internacional">Internacionales</mat-button-toggle>
         <mat-button-toggle value="nacional">Nacionales</mat-button-toggle>
       </mat-button-toggle-group>
-      <button mat-stroked-button type="button" (click)="load()" [disabled]="loading()">{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
-      <button mat-stroked-button type="button" (click)="toggleFullscreen()" [attr.aria-pressed]="fullscreen()" title="Pantalla completa (Alt+F, Esc para salir)">
-        <span class="material-symbols-outlined" aria-hidden="true">{{ fullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</span>
-        {{ fullscreen() ? 'Salir' : 'Pantalla completa' }}
+      <button mat-stroked-button type="button" (click)="load()" [disabled]="loading()">
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>{{ loading() ? 'Actualizando…' : 'Actualizar' }}
       </button>
     </div>
   </div>
@@ -42,69 +40,141 @@
   }
 
   <div class="radar-body">
-  <section class="arrivals" aria-labelledby="arrivals-title">
-    <div class="arrivals-head">
-      <h3 id="arrivals-title">Próximas llegadas</h3>
-      @if (data(); as d) { <span class="small muted">{{ d.count }} vuelos</span> }
-    </div>
-    @if (data(); as d) {
-      @if (!d.flights.length) {
-        <p class="muted small">No hay llegadas próximas a LIM en la ventana actual.</p>
-      } @else {
-        <ol class="ranked" tabindex="0" aria-label="Vuelos ordenados por tiempo estimado de llegada">
-          @for (f of d.flights; track f.id) {
-            <li [attr.data-tone]="riskTone(f.risk)">
-              <span class="rank" aria-hidden="true">{{ $index + 1 }}</span>
-              <span class="rank-main">
-                <span class="rank-flight">
-                  @if (session.can('vuelos')) {
-                    <button type="button" class="entity-link flight-link" (click)="openFlight(f.id)" [attr.aria-label]="'Ver detalle del vuelo ' + f.flight">{{ f.flight }}</button>
-                  } @else { <strong>{{ f.flight }}</strong> }
-                  <span class="origin">{{ f.origin }} → LIM</span>
+    <section class="arrivals" aria-labelledby="arrivals-title">
+      <div class="arrivals-head">
+        <h3 id="arrivals-title">Próximas llegadas</h3>
+        @if (data(); as d) { <span class="small muted">{{ d.count }} vuelos</span> }
+      </div>
+      @if (data(); as d) {
+        @if (!d.flights.length) {
+          <p class="muted small">No hay llegadas próximas a LIM en la ventana actual.</p>
+        } @else {
+          <ol class="ranked" tabindex="0" aria-label="Vuelos ordenados por tiempo estimado de llegada">
+            @for (f of d.flights; track f.id) {
+              <li [attr.data-tone]="riskTone(f.risk)" [class.is-selected]="selectedId() === f.id"
+                  (mouseenter)="hover(f.id)" (mouseleave)="hover(null)" (focusin)="hover(f.id)" (focusout)="hover(null)">
+                <span class="rank" aria-hidden="true">{{ $index + 1 }}</span>
+                <span class="rank-main">
+                  <span class="rank-flight">
+                    @if (session.can('vuelos')) {
+                      <button type="button" class="entity-link flight-link" (click)="openFlight(f.id)" [attr.aria-label]="'Ver detalle del vuelo ' + f.flight">{{ f.flight }}</button>
+                    } @else { <strong>{{ f.flight }}</strong> }
+                    <span class="origin">{{ f.origin }} → LIM</span>
+                  </span>
+                  <span class="airport small muted">{{ f.originName }}</span>
+                  <app-operational-badge kind="status" [value]="f.status" />
                 </span>
-                <span class="airport small muted">{{ f.originName }}</span>
-                <app-operational-badge kind="status" [value]="f.status" />
-              </span>
-              <span class="rank-eta">
-                <strong>{{ etaLabel(f.minutesToLanding) }}</strong>
-                <app-operational-badge kind="risk" [value]="f.risk" />
-              </span>
-            </li>
-          }
-        </ol>
+                <span class="rank-eta">
+                  <strong>{{ etaLabel(f.minutesToLanding) }}</strong>
+                  <app-operational-badge kind="risk" [value]="f.risk" />
+                  <button type="button" class="locate" (click)="select(f.id, true, $event)" [attr.aria-pressed]="selectedId() === f.id"
+                          [attr.aria-label]="'Ubicar ' + f.flight + ' en el mapa'" [matTooltip]="'Ubicar en el mapa'">
+                    <span class="material-symbols-outlined" aria-hidden="true">my_location</span>
+                  </button>
+                </span>
+              </li>
+            }
+          </ol>
+        }
+      } @else if (loading()) {
+        <p class="small muted" role="status">Consultando próximas llegadas…</p>
       }
-    } @else if (loading()) {
-      <p class="small muted" role="status">Consultando próximas llegadas…</p>
-    }
-  </section>
-  <div class="map-panel">
-  <div class="map-wrap">
-    <div class="toolbar" role="toolbar" aria-label="Controles del mapa">
-      <button mat-icon-button type="button" (click)="zoom(1)" aria-label="Acercar"><span class="material-symbols-outlined">add</span></button>
-      <button mat-icon-button type="button" (click)="zoom(-1)" aria-label="Alejar"><span class="material-symbols-outlined">remove</span></button>
-      <button mat-stroked-button type="button" (click)="centerLim()">LIM</button>
-      <button mat-stroked-button type="button" (click)="fitAll()">Ajustar</button>
-      <button mat-stroked-button type="button" [class.on]="showTrails()" [attr.aria-pressed]="showTrails()" (click)="toggleTrails()">Estelas</button>
-      <button mat-stroked-button type="button" [class.on]="showLabels()" [attr.aria-pressed]="showLabels()" (click)="toggleLabels()">Etiquetas</button>
+    </section>
+
+    <div class="map-wrap" [class.has-card]="selectedFlight()">
+      <div #mapEl class="map" role="region" aria-label="Mapa de aproximaciones a Lima. Use «Ubicar en el mapa» en la lista para seleccionar un vuelo con el teclado."></div>
+      @if (mapError()) {
+        <p class="map-state" role="status">{{ mapError() }}</p>
+      } @else if (!mapReady()) {
+        <p class="map-state" role="status"><span class="spinner" aria-hidden="true"></span>Cargando mapa…</p>
+      }
+
+      <!-- HUD: identidad del radar, alcance, hora (DEV-07) y desglose por nivel (filtro visual). -->
+      @if (data(); as d) {
+        <div class="hud" role="group" aria-label="Indicadores del radar">
+          <div class="hud-id">
+            <span class="live" aria-hidden="true"></span>
+            <strong>RADAR LIM</strong>
+            <span class="chip">{{ d.scope === 'internacional' ? 'INTERNACIONAL' : 'NACIONAL' }}</span>
+            <span class="chip">TOP {{ d.count }}</span>
+            <time class="hud-time" [attr.datetime]="d.generatedAt">{{ fmtTime(d.generatedAt) }}</time>
+          </div>
+          <div class="levels" role="group" aria-label="Resaltar vuelos por nivel de riesgo">
+            @for (lv of levels; track lv.tone) {
+              <button type="button" class="level" [attr.data-tone]="lv.tone" [class.on]="focusTone() === lv.tone" [attr.aria-pressed]="focusTone() === lv.tone"
+                      (click)="toggleFocus(lv.tone)" [attr.aria-label]="'Riesgo ' + lv.label + ': ' + counts()[lv.tone] + ' vuelos. Resaltar en el mapa'"
+                      [matTooltip]="'Resaltar riesgo ' + lv.label">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ lv.icon }}</span>
+                <span class="n">{{ counts()[lv.tone] }}</span>
+                <span class="lv">{{ lv.short }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Controles del mapa: barra flotante compacta. -->
+      <div class="controls" role="toolbar" aria-label="Controles del mapa" aria-orientation="vertical">
+        <button type="button" class="ctl" (click)="zoom(1)" aria-label="Acercar" matTooltip="Acercar" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+        <button type="button" class="ctl" (click)="zoom(-1)" aria-label="Alejar" matTooltip="Alejar" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">remove</span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" class="ctl" (click)="centerLim()" aria-label="Centrar en LIM" matTooltip="Centrar en LIM" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">my_location</span></button>
+        <button type="button" class="ctl" (click)="fitAll()" aria-label="Ajustar a todos los vuelos" matTooltip="Ajustar a todos los vuelos" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" class="ctl" [class.on]="showTrails()" [attr.aria-pressed]="showTrails()" (click)="toggleTrails()" aria-label="Estelas" matTooltip="Estelas: tramo recorrido" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">timeline</span></button>
+        <button type="button" class="ctl" [class.on]="showLabels()" [attr.aria-pressed]="showLabels()" (click)="toggleLabels()" aria-label="Etiquetas" matTooltip="Etiquetas de vuelos" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">label</span></button>
+        <button type="button" class="ctl" [matMenuTriggerFor]="layersMenu" aria-label="Capas del mapa" matTooltip="Capas del mapa" matTooltipPosition="left"><span class="material-symbols-outlined" aria-hidden="true">layers</span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" class="ctl" (click)="toggleFullscreen()" [attr.aria-pressed]="fullscreen()"
+                [attr.aria-label]="fullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+                [matTooltip]="fullscreen() ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa (Alt+F)'" matTooltipPosition="left">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ fullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</span>
+        </button>
+      </div>
+      <mat-menu #layersMenu="matMenu" xPosition="before" class="radar-layers-menu">
+        <span class="menu-title" aria-hidden="true">Mapa base</span>
+        <button mat-menu-item role="menuitemradio" [attr.aria-checked]="baseLayer() === 'operativo'" (click)="setBase('operativo')">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ baseLayer() === 'operativo' ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>Operativo
+        </button>
+        <button mat-menu-item role="menuitemradio" [attr.aria-checked]="baseLayer() === 'relieve'" (click)="setBase('relieve')">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ baseLayer() === 'relieve' ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>Relieve
+        </button>
+        <button mat-menu-item role="menuitemcheckbox" [attr.aria-checked]="placeNames()" (click)="togglePlaceNames()">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ placeNames() ? 'check_box' : 'check_box_outline_blank' }}</span>Nombres geográficos
+        </button>
+        <button mat-menu-item role="menuitemcheckbox" [attr.aria-checked]="showRings()" (click)="toggleRings()">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ showRings() ? 'check_box' : 'check_box_outline_blank' }}</span>Anillos de distancia
+        </button>
+      </mat-menu>
+
+      <!-- Leyenda flotante: color + patrón + texto por nivel (no depende solo del color). -->
+      <div class="legend" [class.open]="legendOpen()">
+        <button type="button" class="legend-toggle" (click)="legendOpen.set(!legendOpen())" [attr.aria-expanded]="legendOpen()" aria-controls="radar-legend">
+          <span class="material-symbols-outlined" aria-hidden="true">legend_toggle</span>Leyenda
+          <span class="material-symbols-outlined chev" aria-hidden="true">{{ legendOpen() ? 'expand_more' : 'expand_less' }}</span>
+        </button>
+        @if (legendOpen()) {
+          <ul id="radar-legend" class="legend-list">
+            @for (lv of levels; track lv.tone) {
+              <li [attr.data-tone]="lv.tone">
+                <svg class="sw-jet" viewBox="0 0 64 64" aria-hidden="true"><path [attr.d]="jetPath" /></svg>
+                <svg class="sw-line" viewBox="0 0 28 6" aria-hidden="true"><line x1="1" y1="3" x2="27" y2="3" [attr.stroke-dasharray]="lv.dash" /></svg>
+                <span><strong>{{ lv.label }}</strong></span>
+              </li>
+            }
+            <li class="wide note">Alto y extremo: resplandor; trazo discontinuo (alto) o punteado (extremo).</li>
+            <li><span class="sw-trail" aria-hidden="true"></span><span>Estela recorrida</span></li>
+            <li><span class="sw-hub" aria-hidden="true"></span><span>Hub LIM</span></li>
+            <li><span class="sw-ring" aria-hidden="true"></span><span>Anillos de distancia</span></li>
+            <li><span class="sw-origin" aria-hidden="true"></span><span>Aeropuerto de origen</span></li>
+          </ul>
+        }
+      </div>
+
+      @if (selectedFlight(); as f) {
+        <app-radar-flight-card class="card-slot" [flight]="f" [canDetail]="session.can('vuelos')"
+          (closed)="select(null)" (detail)="openFlight($event)" (locate)="flyToFlight($event)" />
+      }
     </div>
-    @if (options(); as opt) {
-      <div echarts [options]="opt" (chartInit)="onInit($event)" class="map" role="img" aria-label="Mapa de aproximaciones a Lima"></div>
-    } @else {
-      <div class="skeleton map"></div>
-    }
-    @if (data(); as d) {
-      <div class="hud small">RADAR LIM · {{ d.scope === 'internacional' ? 'INTERNACIONAL' : 'NACIONAL' }} · TOP {{ d.count }}</div>
-    }
-  </div>
-
-  <div class="legend small">
-    <span><i class="dot" [style.background]="mapColors.route" aria-hidden="true"></i>Ruta en aproximación</span>
-    <span><i class="dot" [style.background]="mapColors.high" aria-hidden="true"></i>Riesgo alto</span>
-    <span><i class="dot" [style.background]="mapColors.extreme" aria-hidden="true"></i>Riesgo extremo (línea discontinua)</span>
-    <span><i class="dot" [style.background]="mapColors.hub" aria-hidden="true"></i>Hub LIM</span>
-    <span><i class="dot" [style.background]="mapColors.trail" aria-hidden="true"></i>Estela de ruta</span>
-  </div>
-
-  </div>
   </div>
 </section>

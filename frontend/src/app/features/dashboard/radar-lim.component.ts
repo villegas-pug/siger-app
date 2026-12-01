@@ -1,13 +1,16 @@
+// Radar de llegadas a Lima (api/views.py:live-arrivals, dashboard.html "Radar").
+// Mapa MapLibre GL con cartografía operativa (radar-map-style.ts), capas y estados (radar-map-layers.ts) y lógica pura (radar-map.ts).
 import { OperationalBadgeComponent } from '../../shared/ui/operational-badge.component';
-// Radar de llegadas a Lima (api/views.py:live-arrivals, dashboard.html "Radar"). Mapa vectorial ECharts geo, sin mosaicos externos.
 import { Latest } from '../../shared/utils/latest';
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
-import { NgxEchartsDirective } from 'ngx-echarts';
-import type { ECharts, EChartsCoreOption } from 'echarts/core';
-import * as echarts from 'echarts/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild,
+} from '@angular/core';
+import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, apiMessage } from '../../core/api/api.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -18,157 +21,129 @@ import { ToastService } from '../../core/ui/toast.service';
 import { fmtTime } from '../../shared/utils/dates';
 import { nf } from '../../shared/utils/text';
 import { VueloDetalleDialogComponent } from '../vuelos/vuelo-detalle-dialog.component';
+import {
+  Emphasis, FleetPlane, LIM, OPENFREEMAP_STYLE, RadarTone, buildFleet, etaLabel, planeCollection, planePosition, radarBounds, ringCollection,
+  routeCollections, toneCounts,
+} from './radar-map';
+import {
+  JET_PATH, addRadarLayers, applyRouteEmphasis, loadMapLibre, pulseHub, setBaseLayer, setLabels, setPlaceNames, setSource, setTrails,
+} from './radar-map-layers';
+import { BaseLayer, operationalStyle } from './radar-map-style';
+import { RadarFlightCardComponent } from './radar-flight-card.component';
 
-const LIM = { lng: -77.1143, lat: -12.0219 };
 const REFRESH_MS = 3 * 60 * 1000;
-const MAP_COLORS = { route: '#7dd3fc', high: '#fdba74', extreme: '#fb7185', trail: '#4ade80', hub: '#2dd4bf' };
-/** Color del avión animado: más claro que la ruta para que se distinga sobre el mapa oscuro. */
-const PLANE_COLOR = '#e0f2fe';
-let mapRegistered = false;
+const HUB_PULSE_MS = 3200;
 
-function routeColor(risk: string, fallback: string): string {
-  const tone = riskTone(risk);
-  return tone === 'high' || tone === 'extreme' ? MAP_COLORS[tone] : fallback;
-}
-
-function etaLabel(min: number | null): string {
-  if (min === null) return 'Sin ETA';
-  if (min <= 0) return 'Aterrizando';
-  if (min < 60) return `En ${min} min`;
-  return `En ${Math.floor(min / 60)} h ${min % 60} min`;
-}
+/** Niveles de la HUD y la leyenda: icono (mismo vocabulario que los badges), abreviatura y patrón de línea. */
+const LEVELS = [
+  { tone: 'extreme', label: 'Extremo', short: 'EXT', icon: 'crisis_alert', dash: '2 2' },
+  { tone: 'high', label: 'Alto', short: 'ALT', icon: 'warning', dash: '6 3' },
+  { tone: 'medium', label: 'Medio', short: 'MED', icon: 'visibility', dash: '' },
+  { tone: 'low', label: 'Bajo', short: 'BAJ', icon: 'shield', dash: '' },
+] as const;
 
 @Component({
   selector: 'app-radar-lim',
-  imports: [OperationalBadgeComponent, MetricIconComponent, NgxEchartsDirective, MatButtonModule, MatButtonToggleModule],
+  imports: [OperationalBadgeComponent, MetricIconComponent, MatButtonModule, MatButtonToggleModule, MatMenuModule, MatTooltipModule, RadarFlightCardComponent],
   templateUrl: './radar-lim.component.html',
   styleUrl: './radar-lim.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RadarLimComponent implements OnInit, OnDestroy {
+export class RadarLimComponent implements OnInit {
   private readonly latest = new Latest();
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   protected readonly session = inject(SessionService);
-  protected readonly mapColors = MAP_COLORS;
   protected readonly riskTone = riskTone;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly mapEl = viewChild.required<ElementRef<HTMLElement>>('mapEl');
   protected readonly nf = nf;
   protected readonly fmtTime = fmtTime;
   protected readonly etaLabel = etaLabel;
+  protected readonly levels = LEVELS;
+  protected readonly jetPath = JET_PATH;
 
   protected readonly scope = signal<'internacional' | 'nacional'>('internacional');
   protected readonly data = signal<LiveArrivalsResponse | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly mapError = signal('');
   protected readonly showLabels = signal(true);
   protected readonly showTrails = signal(false);
+  protected readonly showRings = signal(true);
+  protected readonly placeNames = signal(true);
+  protected readonly baseLayer = signal<BaseLayer>('operativo');
+  protected readonly legendOpen = signal(typeof matchMedia !== 'function' || !matchMedia('(max-width: 599.98px)').matches);
   protected readonly mapReady = signal(false);
   protected readonly fullscreen = signal(false);
-  private chart: ECharts | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
+  protected readonly selectedId = signal<number | null>(null);
+  protected readonly focusTone = signal<RadarTone | null>(null);
+  private readonly hoveredId = signal<number | null>(null);
 
   protected readonly flights = computed<LiveArrival[]>(() => this.data()?.flights ?? []);
+  protected readonly counts = computed(() => toneCounts(this.flights()));
+  protected readonly selectedFlight = computed(() => this.flights().find((f) => f.id === this.selectedId()) ?? null);
+  private readonly emphasis = computed<Emphasis>(() => ({ selectedId: this.selectedId(), hoveredId: this.hoveredId(), focusTone: this.focusTone() }));
 
-  protected async openFlight(flightId: number): Promise<void> {
-    if (this.session.can('vuelos')) {
-      if (this.fullscreen()) await this.toggleFullscreen();
-      this.dialog.open(VueloDetalleDialogComponent, { data: { flightId }, width: '980px', maxWidth: '96vw' });
-    }
+  /** Paridad v1: sin animación con prefers-reduced-motion (aviones fijos en su posición reportada, hub sin pulso). */
+  private readonly animate = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  private map: MapLibreMap | null = null;
+  private fleet: FleetPlane[] = [];
+  private frame = 0;
+  private visible = true;
+  private fittedScope: string | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private observer: IntersectionObserver | null = null;
+  private returnFocus: HTMLElement | null = null;
+  private destroyed = false;
+
+  constructor() {
+    afterNextRender(() => {
+      void this.initMap();
+      // Pausa la animación cuando el radar no está a la vista (rendimiento).
+      if (typeof IntersectionObserver === 'function') {
+        this.observer = new IntersectionObserver(([entry]) => {
+          this.visible = entry.isIntersecting;
+          if (this.visible) this.startAnimation();
+        });
+        this.observer.observe(this.mapEl().nativeElement);
+      }
+    });
+    effect(() => {
+      const d = this.data();
+      if (this.mapReady()) untracked(() => this.renderFlights(d?.flights ?? [], d?.scope ?? this.scope()));
+    });
+    effect(() => {
+      const e = this.emphasis();
+      if (!this.mapReady() || !this.map) return;
+      applyRouteEmphasis(this.map, e);
+      if (!this.animate) this.renderPlanes(performance.now());
+    });
+    effect(() => {
+      const [trails, labels, base, names, rings] = [this.showTrails(), this.showLabels(), this.baseLayer(), this.placeNames(), this.showRings()];
+      const map = this.map;
+      if (!this.mapReady() || !map) return;
+      setTrails(map, trails);
+      setLabels(map, labels);
+      setBaseLayer(map, base);
+      setPlaceNames(map, names);
+      map.setLayoutProperty('rings', 'visibility', rings ? 'visible' : 'none');
+      map.setLayoutProperty('rings-label', 'visibility', rings ? 'visible' : 'none');
+    });
+    // Si el vuelo seleccionado sale del radar al refrescar, se cierra su tarjeta.
+    effect(() => {
+      if (this.selectedId() !== null && this.data() && !this.selectedFlight()) untracked(() => this.select(null));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      if (this.timer) clearInterval(this.timer);
+      this.observer?.disconnect();
+      cancelAnimationFrame(this.frame);
+      this.map?.remove();
+      this.map = null;
+    });
   }
-
-  protected readonly options = computed<EChartsCoreOption | null>(() => {
-    const d = this.data();
-    if (!d || !this.mapReady()) return null;
-    const flights = d.flights;
-    const lines = flights.map((f) => ({
-      coords: [[f.originLng, f.originLat], [LIM.lng, LIM.lat]],
-      flight: f,
-    }));
-    // Tramo restante (posición actual → LIM): es el recorrido que anima el avión, como en la v1 (dashboard.html:578-606).
-    const approach = flights.map((f) => ({ coords: [[f.lng, f.lat], [LIM.lng, LIM.lat]], flight: f }));
-    const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return {
-      tooltip: {
-        trigger: 'item',
-        formatter: (p: { data?: { flight?: LiveArrival } }) => {
-          const f = p.data?.flight;
-          if (!f) return '';
-          return `<strong>✈ ${f.flight}</strong><br/>${f.origin} → LIM · ${f.originName}<br/>Alcance: ${f.scope}<br/>Estado: ${f.status}<br/>ETA: ${etaLabel(f.minutesToLanding)}<br/>Pasajeros: ${f.passengers}<br/>Riesgo: ${f.risk}`;
-        },
-      },
-      geo: {
-        map: 'world',
-        roam: true,
-        zoom: 2.2,
-        center: [-40, 5],
-        scaleLimit: { min: 1, max: 9 },
-        itemStyle: { areaColor: '#0f2a4a', borderColor: '#1e4a78', borderWidth: 0.5 },
-        emphasis: { itemStyle: { areaColor: '#16406b' } },
-        label: { show: false },
-      },
-      series: [
-        {
-          name: 'Estelas',
-          type: 'lines',
-          coordinateSystem: 'geo',
-          zlevel: 1,
-          data: lines.map((l) => ({ ...l, lineStyle: { color: routeColor(l.flight.risk, MAP_COLORS.trail), width: 1, opacity: this.showTrails() ? 0.55 : 0 } })),
-          lineStyle: { curveness: 0.2 },
-        },
-        {
-          name: 'Aproximación',
-          type: 'lines',
-          coordinateSystem: 'geo',
-          zlevel: 2,
-          effect: { show: !reduceMotion, period: 8, loop: true, trailLength: 0.35, symbol: 'arrow', symbolSize: 14, color: PLANE_COLOR },
-          data: approach.map((l) => ({
-            ...l, lineStyle: {
-              color: routeColor(l.flight.risk, MAP_COLORS.route), width: 1.2, opacity: 0.75, curveness: 0.2,
-              type: l.flight.risk === 'EXTREMO' ? 'dashed' : 'solid',
-            },
-          })),
-          tooltip: { show: true },
-          labelLayout: { hideOverlap: true },
-          label: { show: this.showLabels(), formatter: (p: { data?: { flight?: LiveArrival } }) => p.data?.flight?.flight ?? '', position: 'end', color: '#e2e8f0', fontSize: 10 },
-        },
-        {
-          name: 'Aeropuertos de origen',
-          type: 'scatter',
-          coordinateSystem: 'geo',
-          zlevel: 3,
-          symbolSize: 5,
-          itemStyle: { color: MAP_COLORS.route },
-          data: flights.map((f) => ({ name: f.origin, value: [f.originLng, f.originLat], flight: f })),
-          tooltip: { formatter: (p: { data?: { flight?: LiveArrival } }) => `${p.data?.flight?.origin} · ${p.data?.flight?.originName}` },
-        },
-        {
-          // Con movimiento reducido no hay animación: se marca la posición actual de cada vuelo.
-          name: 'Posición actual',
-          type: 'scatter',
-          coordinateSystem: 'geo',
-          zlevel: 3,
-          symbol: 'triangle',
-          symbolSize: 9,
-          itemStyle: { color: PLANE_COLOR },
-          data: reduceMotion ? flights.map((f) => ({ name: f.flight, value: [f.lng, f.lat], flight: f, symbolRotate: -f.heading })) : [],
-        },
-        {
-          name: 'Hub LIM',
-          type: 'effectScatter',
-          coordinateSystem: 'geo',
-          zlevel: 4,
-          rippleEffect: { scale: 3, brushType: 'stroke' },
-          symbolSize: 12,
-          itemStyle: { color: MAP_COLORS.hub },
-          data: [{ name: 'LIM', value: [LIM.lng, LIM.lat] }],
-          label: { show: true, formatter: 'LIM', position: 'right', color: '#ccfbf1', fontWeight: 700 },
-          tooltip: { formatter: 'LIM · Jorge Chávez · Hub de aterrizaje' },
-        },
-      ],
-    } as EChartsCoreOption;
-  });
 
   ngOnInit(): void {
     void this.load();
@@ -177,22 +152,129 @@ export class RadarLimComponent implements OnInit, OnDestroy {
     }, REFRESH_MS);
   }
 
-  ngOnDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
+  protected async openFlight(flightId: number): Promise<void> {
+    if (this.session.can('vuelos')) {
+      if (this.fullscreen()) await this.toggleFullscreen();
+      this.dialog.open(VueloDetalleDialogComponent, { data: { flightId }, width: '980px', maxWidth: '96vw' });
+    }
   }
 
-  /** Carga el mapa mundial (GeoJSON local generado desde world-atlas; sin servicios externos). */
-  private async registerMap(): Promise<void> {
-    if (mapRegistered) return;
-    const response = await fetch('geo/world-110m.json');
-    if (!response.ok) throw new Error('No se pudo cargar el mapa de llegadas.');
-    const geo = await response.json();
-    echarts.registerMap('world', geo);
-    mapRegistered = true;
+  /** Crea el mapa (MapLibre se descarga solo aquí). Sin WebGL o sin red, la lista de llegadas sigue operativa. */
+  private async initMap(): Promise<void> {
+    try {
+      const [ml, base] = await Promise.all([loadMapLibre(), fetch(OPENFREEMAP_STYLE).then((r) => (r.ok ? (r.json() as Promise<StyleSpecification>) : Promise.reject(r.status)))]);
+      if (this.destroyed) return;
+      const map = new ml.Map({
+        container: this.mapEl().nativeElement,
+        style: operationalStyle(base),
+        center: [-60, -5],
+        zoom: 2,
+        minZoom: 1,
+        maxZoom: 11,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        fadeDuration: 180,
+      });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
+      this.map = map;
+      // Con un listener de 'error' MapLibre no escribe en consola; solo se avisa si falla antes de cargar el estilo.
+      map.on('error', () => {
+        if (!this.mapReady()) this.mapError.set('No se pudo cargar el mapa base. La lista de llegadas sigue disponible.');
+      });
+      map.on('load', () => {
+        // En pantallas estrechas la atribución queda plegada (botón «i») para no tapar la leyenda.
+        if (map.getContainer().clientWidth < 600) map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+        addRadarLayers(map, { trails: this.showTrails(), labels: this.showLabels() });
+        map.on('mousemove', 'planes', (e) => {
+          map.getCanvas().style.cursor = 'pointer';
+          const id = Number(e.features?.[0]?.properties?.['id']);
+          if (id !== this.hoveredId()) this.hoveredId.set(id);
+        });
+        map.on('mouseleave', 'planes', () => {
+          map.getCanvas().style.cursor = '';
+          this.hoveredId.set(null);
+        });
+        map.on('click', (e) => {
+          const hit = map.queryRenderedFeatures(e.point, { layers: ['planes'] })[0];
+          this.select(hit ? Number(hit.properties?.['id']) : null);
+        });
+        this.mapError.set('');
+        this.mapReady.set(true);
+      });
+    } catch {
+      this.mapError.set('No se pudo iniciar el mapa (requiere WebGL y acceso al mapa base). La lista de llegadas sigue disponible.');
+    }
   }
 
-  onInit(chart: ECharts): void {
-    this.chart = chart;
+  private renderFlights(flights: LiveArrival[], scope: 'internacional' | 'nacional'): void {
+    const map = this.map;
+    if (!map) return;
+    const routes = routeCollections(flights);
+    setSource(map, 'traveled', routes.traveled);
+    setSource(map, 'pending', routes.pending);
+    setSource(map, 'origins', routes.origins);
+    setSource(map, 'hub', routes.hub);
+    setSource(map, 'rings', ringCollection(scope));
+    const now = performance.now();
+    this.fleet = buildFleet(flights, now, this.fleet);
+    this.renderPlanes(now);
+    applyRouteEmphasis(map, this.emphasis());
+    if (this.data() && scope !== this.fittedScope) {
+      this.fittedScope = scope;
+      this.fitAll(false);
+    }
+    if (!this.animate) pulseHub(map, null);
+    this.startAnimation();
+  }
+
+  private renderPlanes(now: number): void {
+    if (this.map) setSource(this.map, 'planes', planeCollection(this.fleet, now, this.animate, this.emphasis()));
+  }
+
+  /** Bucle único de animación: aviones y pulso del hub. Se detiene sin movimiento, fuera de vista o al destruir. */
+  private startAnimation(): void {
+    if (!this.animate || this.frame || !this.map) return;
+    const tick = (now: number) => {
+      if (!this.map || !this.visible) {
+        this.frame = 0;
+        return;
+      }
+      this.renderPlanes(now);
+      pulseHub(this.map, (now % HUB_PULSE_MS) / HUB_PULSE_MS);
+      this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  /** Selecciona un vuelo (tarjeta + resaltado). Desde la lista, además centra el mapa en él. */
+  protected select(id: number | null, fly = false, event?: Event): void {
+    if (id !== null && event?.currentTarget instanceof HTMLElement) this.returnFocus = event.currentTarget;
+    if (id === null && this.selectedId() !== null) {
+      const back = this.returnFocus;
+      this.returnFocus = null;
+      setTimeout(() => back?.isConnected && back.focus());
+    }
+    this.selectedId.set(id);
+    if (id !== null && fly) this.flyToFlight(id);
+  }
+
+  protected hover(id: number | null): void {
+    this.hoveredId.set(id);
+  }
+
+  protected toggleFocus(tone: RadarTone): void {
+    this.focusTone.update((t) => (t === tone ? null : tone));
+  }
+
+  protected flyToFlight(id: number): void {
+    const pos = planePosition(this.fleet, id, performance.now(), false);
+    if (!pos || !this.map) return;
+    // Con la tarjeta flotante a la derecha, el avión se centra en el área libre del mapa.
+    const wide = this.map.getContainer().clientWidth >= 600;
+    this.map.flyTo({ center: pos, zoom: Math.max(this.map.getZoom(), 4.5), offset: [wide ? -165 : 0, 0], duration: this.animate ? 900 : 0 });
   }
 
   async load(): Promise<void> {
@@ -203,10 +285,6 @@ export class RadarLimComponent implements OnInit, OnDestroy {
       const res = await firstValueFrom(this.api.get<LiveArrivalsResponse>('/api/live-arrivals', { scope: this.scope(), limit: 15 }));
       if (!this.latest.isCurrent(ticket)) return;
       this.data.set(res);
-      if (!this.mapReady()) {
-        await this.registerMap();
-        if (this.latest.isCurrent(ticket)) this.mapReady.set(true);
-      }
     } catch (err) {
       if (!this.latest.isCurrent(ticket)) return;
       this.error.set(apiMessage(err, 'No se pudo actualizar el radar de llegadas.'));
@@ -217,20 +295,29 @@ export class RadarLimComponent implements OnInit, OnDestroy {
 
   setScope(s: 'internacional' | 'nacional'): void {
     this.scope.set(s);
+    this.select(null);
+    this.focusTone.set(null);
     void this.load();
   }
 
   centerLim(): void {
-    this.chart?.setOption({ geo: { center: [LIM.lng, LIM.lat], zoom: 6 } });
+    this.map?.flyTo({ center: [LIM.lng, LIM.lat], zoom: 6, duration: this.animate ? 900 : 0 });
   }
 
-  fitAll(): void {
-    this.chart?.setOption({ geo: { center: [-60, -5], zoom: 2.2 } });
+  /** Encuadra todos los vuelos y LIM; sin vuelos centra en LIM (dashboard.html:609-614). */
+  fitAll(animate = true): void {
+    const map = this.map;
+    if (!map) return;
+    const nacional = (this.data()?.scope ?? this.scope()) === 'nacional';
+    const bounds = radarBounds(this.flights(), this.showTrails());
+    const card = this.selectedFlight() && map.getContainer().clientWidth >= 720 ? 300 : 0;
+    if (bounds) map.fitBounds(bounds, { padding: { top: 70, bottom: 40, left: 40, right: 60 + card }, maxZoom: nacional ? 7 : 6, duration: animate && this.animate ? 800 : 0 });
+    else map.jumpTo({ center: [LIM.lng, LIM.lat], zoom: nacional ? 6 : 5 });
   }
 
   zoom(delta: number): void {
-    const cur = (this.chart?.getOption() as { geo?: { zoom?: number }[] } | undefined)?.geo?.[0]?.zoom ?? 2.2;
-    this.chart?.setOption({ geo: { zoom: Math.min(9, Math.max(1, cur * (delta > 0 ? 1.4 : 1 / 1.4))) } });
+    if (delta > 0) this.map?.zoomIn();
+    else this.map?.zoomOut();
   }
 
   toggleLabels(): void {
@@ -239,6 +326,18 @@ export class RadarLimComponent implements OnInit, OnDestroy {
 
   toggleTrails(): void {
     this.showTrails.update((v) => !v);
+  }
+
+  protected toggleRings(): void {
+    this.showRings.update((v) => !v);
+  }
+
+  protected togglePlaceNames(): void {
+    this.placeNames.update((v) => !v);
+  }
+
+  protected setBase(base: BaseLayer): void {
+    this.baseLayer.set(base);
   }
 
   /** Pantalla completa del radar (Alt+F; Esc sale). Usa la API nativa y, si el navegador la rechaza, una capa fija equivalente. */
@@ -259,7 +358,7 @@ export class RadarLimComponent implements OnInit, OnDestroy {
 
   private setFullscreen(on: boolean): void {
     this.fullscreen.set(on);
-    setTimeout(() => this.chart?.resize(), 60);
+    setTimeout(() => this.map?.resize(), 60);
   }
 
   @HostListener('document:fullscreenchange')
@@ -272,6 +371,9 @@ export class RadarLimComponent implements OnInit, OnDestroy {
     if (e.altKey && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       void this.toggleFullscreen();
+    } else if (e.key === 'Escape' && this.selectedId() !== null) {
+      // Esc cierra primero la tarjeta; con la pantalla completa nativa el navegador ya sale por su cuenta.
+      this.select(null);
     } else if (e.key === 'Escape' && this.fullscreen()) {
       void this.toggleFullscreen();
     }

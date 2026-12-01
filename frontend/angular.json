@@ -32,6 +32,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "maplibre-gl-worker.mjs",
+                "input": "node_modules/maplibre-gl/dist",
+                "output": "maplibre"
               }
             ],
             "styles": [
@@ -43,7 +48,12 @@
               "node_modules/@fontsource/montserrat/600.css",
               "node_modules/@fontsource/montserrat/700.css",
               "node_modules/material-symbols/outlined.css",
-              "src/styles.scss"
+              "src/styles.scss",
+              {
+                "input": "node_modules/maplibre-gl/dist/maplibre-gl.css",
+                "bundleName": "maplibre",
+                "inject": false
+              }
             ],
             "allowedCommonJsDependencies": [
               "docx",

@@ -32,7 +32,6 @@ npx playwright test                         # E2E en 3 viewports (escritorio, ta
 npx playwright test e2e/actas.spec.ts --project=escritorio -g "texto del test"
 npx playwright show-report e2e-report
 node scripts/make-fixtures.mjs              # regenera .xlsx de e2e/fixtures y public/samples
-node scripts/build-geo.mjs                  # regenera public/geo/world-110m.json
 ```
 
 Playwright levanta `ng serve` si el puerto 4200 está libre y reutiliza uno existente. Las E2E corren en serie (`workers: 1`) y muchas verifican ausencia de scroll horizontal (`expectNoHorizontalScroll` en `e2e/helpers.ts`).

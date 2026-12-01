@@ -1,0 +1,61 @@
+@let f = flight();
+<article class="card" [attr.data-tone]="tone()" [style.--accent]="accent()" role="dialog" aria-modal="false" [attr.aria-labelledby]="'radar-card-' + f.id">
+  <header class="head">
+    <span class="plane material-symbols-outlined" aria-hidden="true">flight</span>
+    <div class="title-wrap">
+      <h3 #title tabindex="-1" [id]="'radar-card-' + f.id">{{ f.flight }}</h3>
+      <p class="airline">{{ f.airline }} · {{ f.carrier }}</p>
+    </div>
+    <button mat-icon-button type="button" class="close" (click)="closed.emit()" aria-label="Cerrar tarjeta del vuelo">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  <div class="route">
+    <p class="sr-only">Ruta {{ f.origin }} → LIM, {{ f.originName }} a Jorge Chávez. Avance del trayecto {{ progressPct() }} %.</p>
+    <div class="ends" aria-hidden="true">
+      <span class="code">{{ f.origin }}</span>
+      <span class="track">
+        <span class="track-fill" [style.width.%]="progressPct()"></span>
+        <span class="material-symbols-outlined track-plane" aria-hidden="true" [style.left.%]="progressPct()">flight</span>
+      </span>
+      <span class="code">LIM</span>
+    </div>
+    <div class="ends-names" aria-hidden="true">
+      <span>{{ f.originName }} · {{ f.originCountry }}</span>
+      <span>Jorge Chávez</span>
+    </div>
+  </div>
+
+  <div class="badges">
+    <app-operational-badge kind="risk" [value]="f.risk" />
+    <app-operational-badge kind="status" [value]="f.status" />
+    <app-operational-badge kind="type" [value]="f.operation" />
+  </div>
+
+  @if (alerts().length) {
+    <ul class="alerts" aria-label="Indicadores">
+      @for (a of alerts(); track a.text) {
+        <li [attr.data-tone]="a.tone"><span class="material-symbols-outlined" aria-hidden="true">{{ a.icon }}</span>{{ a.text }}</li>
+      }
+    </ul>
+  }
+
+  <dl class="facts">
+    <div><dt><span class="material-symbols-outlined" aria-hidden="true">schedule</span>ETA (Lima)</dt><dd>{{ f.eta ? fmtTime(f.eta) : '—' }} <small>{{ etaLabel(f.minutesToLanding) }}</small></dd></div>
+    <div><dt><span class="material-symbols-outlined" aria-hidden="true">flight_takeoff</span>ETD</dt><dd>{{ f.etd ? fmtTime(f.etd) : '—' }}</dd></div>
+    <div><dt><span class="material-symbols-outlined" aria-hidden="true">groups</span>Pasajeros</dt><dd>{{ nf(f.passengers) }}</dd></div>
+    <div><dt><span class="material-symbols-outlined" aria-hidden="true">public</span>Alcance</dt><dd class="cap">{{ f.scope }}</dd></div>
+  </dl>
+
+  <footer class="actions">
+    <button mat-stroked-button type="button" class="ghost" (click)="locate.emit(f.id)">
+      <span class="material-symbols-outlined" aria-hidden="true">my_location</span>Centrar
+    </button>
+    @if (canDetail()) {
+      <button mat-flat-button type="button" class="primary" (click)="detail.emit(f.id)">
+        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Ver detalle del vuelo
+      </button>
+    }
+  </footer>
+</article>

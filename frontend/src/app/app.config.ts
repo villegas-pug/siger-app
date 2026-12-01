@@ -4,6 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { FullscreenOverlayContainer, OverlayContainer } from '@angular/cdk/overlay';
 import { routes } from './app.routes';
 import { mockBackendInterceptor } from './mock/api/mock-backend.interceptor';
 import { authHeaderInterceptor } from './core/api/auth-header.interceptor';
@@ -21,6 +22,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authHeaderInterceptor, mockBackendInterceptor])),
     provideAnimationsAsync(),
     { provide: MAT_DATE_LOCALE, useValue: 'es-PE' },
+    // Tooltips y menús visibles también dentro de la pantalla completa nativa (Radar LIM).
+    { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
     provideAppInitializer(() => {
       // Las dependencias se obtienen antes de cualquier await (inject solo funciona en contexto de inyección).
       const db = inject(MockDb);

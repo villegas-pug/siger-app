@@ -2,14 +2,14 @@
 import { Provider } from '@angular/core';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
-import { BarChart, LineChart, PieChart, ScatterChart, EffectScatterChart, LinesChart, GaugeChart } from 'echarts/charts';
-import { AriaComponent, GraphicComponent, GeoComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent, ToolboxComponent, DataZoomComponent, VisualMapComponent, MarkLineComponent, MarkPointComponent } from 'echarts/components';
+import { BarChart, LineChart, PieChart, ScatterChart, GaugeChart } from 'echarts/charts';
+import { AriaComponent, GraphicComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent, ToolboxComponent, DataZoomComponent, VisualMapComponent, MarkLineComponent, MarkPointComponent } from 'echarts/components';
 import { CanvasRenderer, SVGRenderer } from 'echarts/renderers';
 import { LabelLayout, LegacyGridContainLabel } from 'echarts/features';
 
 echarts.use([
-  BarChart, LineChart, PieChart, ScatterChart, EffectScatterChart, LinesChart, GaugeChart,
-  AriaComponent, GraphicComponent, GeoComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent, ToolboxComponent, DataZoomComponent, VisualMapComponent,
+  BarChart, LineChart, PieChart, ScatterChart, GaugeChart,
+  AriaComponent, GraphicComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent, ToolboxComponent, DataZoomComponent, VisualMapComponent,
   MarkLineComponent, MarkPointComponent, CanvasRenderer, SVGRenderer, LabelLayout, LegacyGridContainLabel,
 ]);
 
