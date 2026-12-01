@@ -22,6 +22,8 @@ import { VueloDetalleDialogComponent } from '../vuelos/vuelo-detalle-dialog.comp
 const LIM = { lng: -77.1143, lat: -12.0219 };
 const REFRESH_MS = 3 * 60 * 1000;
 const MAP_COLORS = { route: '#7dd3fc', high: '#fdba74', extreme: '#fb7185', trail: '#4ade80', hub: '#2dd4bf' };
+/** Color del avión animado: más claro que la ruta para que se distinga sobre el mapa oscuro. */
+const PLANE_COLOR = '#e0f2fe';
 let mapRegistered = false;
 
 function routeColor(risk: string, fallback: string): string {
@@ -84,6 +86,9 @@ export class RadarLimComponent implements OnInit, OnDestroy {
       coords: [[f.originLng, f.originLat], [LIM.lng, LIM.lat]],
       flight: f,
     }));
+    // Tramo restante (posición actual → LIM): es el recorrido que anima el avión, como en la v1 (dashboard.html:578-606).
+    const approach = flights.map((f) => ({ coords: [[f.lng, f.lat], [LIM.lng, LIM.lat]], flight: f }));
+    const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     return {
       tooltip: {
         trigger: 'item',
@@ -117,8 +122,8 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           type: 'lines',
           coordinateSystem: 'geo',
           zlevel: 2,
-          effect: { show: true, period: 6, trailLength: this.showTrails() ? 0.45 : 0, symbol: 'arrow', symbolSize: 7 },
-          data: lines.map((l) => ({
+          effect: { show: !reduceMotion, period: 8, loop: true, trailLength: 0.35, symbol: 'arrow', symbolSize: 14, color: PLANE_COLOR },
+          data: approach.map((l) => ({
             ...l, lineStyle: {
               color: routeColor(l.flight.risk, MAP_COLORS.route), width: 1.2, opacity: 0.75, curveness: 0.2,
               type: l.flight.risk === 'EXTREMO' ? 'dashed' : 'solid',
@@ -137,6 +142,17 @@ export class RadarLimComponent implements OnInit, OnDestroy {
           itemStyle: { color: MAP_COLORS.route },
           data: flights.map((f) => ({ name: f.origin, value: [f.originLng, f.originLat], flight: f })),
           tooltip: { formatter: (p: { data?: { flight?: LiveArrival } }) => `${p.data?.flight?.origin} · ${p.data?.flight?.originName}` },
+        },
+        {
+          // Con movimiento reducido no hay animación: se marca la posición actual de cada vuelo.
+          name: 'Posición actual',
+          type: 'scatter',
+          coordinateSystem: 'geo',
+          zlevel: 3,
+          symbol: 'triangle',
+          symbolSize: 9,
+          itemStyle: { color: PLANE_COLOR },
+          data: reduceMotion ? flights.map((f) => ({ name: f.flight, value: [f.lng, f.lat], flight: f, symbolRotate: -f.heading })) : [],
         },
         {
           name: 'Hub LIM',

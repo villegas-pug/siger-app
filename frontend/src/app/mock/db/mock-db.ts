@@ -6,6 +6,7 @@ import { Flight, Passenger, PassengerManifest, PnrContact, PnrRecord } from '../
 import { AtenasRegistro, CampoOcurrencia, EscritorioBatch, EscritorioRow, EstandarBatch, EstandarRow } from '../../domain/models/operaciones.model';
 import { AuditEvent, SyncJob } from '../../domain/models/platform.model';
 import { RiskCase, SIMAnnulment } from '../../domain/models/risk.model';
+import { limaDate } from '../../shared/utils/dates';
 import { idbStore } from './idb-store';
 
 export interface MockSession {
@@ -72,8 +73,9 @@ export class MockDb {
   /** Carga desde IndexedDB o genera el seed determinista. */
   async init(seed: () => Promise<SeedOutput>): Promise<void> {
     if (this.ready) return;
-    const meta = await idbStore.get<{ version: string; keys: CollectionName[] }>('collections', META_KEY);
-    if (meta?.version === SEED_VERSION) {
+    const meta = await idbStore.get<{ version: string; keys: CollectionName[]; seedDay?: string }>('collections', META_KEY);
+    // El seed ancla los vuelos a «ahora» (Radar LIM, vuelos del periodo): si es de otro día de Lima, se regenera.
+    if (meta?.version === SEED_VERSION && meta.seedDay === limaDate()) {
       const loaded: Partial<MockData> = {};
       let complete = true;
       for (const key of meta.keys) {
@@ -156,6 +158,6 @@ export class MockDb {
   private async persistAll(): Promise<void> {
     const keys = Object.keys(this.state) as CollectionName[];
     for (const k of keys) await idbStore.set('collections', k, this.state[k]);
-    await idbStore.set('collections', META_KEY, { version: SEED_VERSION, keys });
+    await idbStore.set('collections', META_KEY, { version: SEED_VERSION, keys, seedDay: limaDate() });
   }
 }

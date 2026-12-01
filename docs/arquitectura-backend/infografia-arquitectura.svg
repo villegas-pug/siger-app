@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1016" viewBox="0 0 1440 1016" role="img" aria-labelledby="title desc">
+  <title id="title">SIGER / Arquitectura backend</title>
+  <desc id="desc">Lámina ejecutiva que ilustra el flujo de Angular a Spring Boot y PostgreSQL mediante JPA e Hibernate, el inicio de sesión con OAuth 2.0 y OpenID Connect, y la autorización por perfil.</desc>
+  <defs>
+    <style>
+      text {font-family: "Segoe UI", Arial, sans-serif;}
+      .hero {font-size: 53px; font-weight: 700;}
+      .sub {font-size: 23px;}
+      .h2 {font-size: 27px; font-weight: 700;}
+      .h3 {font-size: 22px; font-weight: 700;}
+      .body {font-size: 19px;}
+      .small {font-size: 16px;}
+      .smallBold {font-size: 16px; font-weight: 700;}
+      .label {font-size: 17px; font-weight: 700;}
+      .wire, .dash, .tree {fill: none; stroke: #496a7b; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;}
+      .tree {stroke: #a8bbc3; stroke-width: 2;}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#496a7b"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1440" height="1016" rx="0" fill="#f4f1eb" stroke="none"/>
+  <rect x="0" y="0" width="1440" height="171" rx="0" fill="#122b41" stroke="none"/>
+  <rect x="0" y="0" width="1440" height="6" rx="0" fill="#45b4a4" stroke="none"/>
+  <g>
+  <title>Título y estado</title>
+<rect x="48" y="28" width="213" height="30" rx="15" fill="#fae8da" stroke="none"/>
+  <text x="154.5" y="48" class="smallBold" fill="#9b3c21" text-anchor="middle">PROPUESTA PARA OTIC</text>
+  <text x="48" y="117" class="hero" fill="#ffffff" text-anchor="start">SIGER / Arquitectura backend</text>
+  <text x="48" y="151" class="sub" fill="#d9eeeb" text-anchor="start">Migración tecnológica del sistema de perfilamiento</text>
+  <g transform="translate(1279 37) scale(4)" fill="none" stroke="#6fcabb" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6z"/>
+  <path d="m8 12 3 3 5-6"/>
+  </g>
+</g>
+  <g>
+  <title>Compromiso de continuidad</title>
+<rect x="48" y="188" width="1344" height="83" rx="16" fill="#e1f4ed" stroke="none"/>
+  <rect x="68" y="205" width="48" height="48" rx="12" fill="#ffffff" stroke="none"/>
+  <g transform="translate(79 216) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m4 12 5 5L20 6"/>
+  </g>
+  <text x="132" y="223" class="h2" fill="#086659" text-anchor="start">La migración conserva las funciones de SIGER v1</text>
+  <text x="132" y="250" class="body" fill="#41586d" text-anchor="start">Mismas reglas, permisos y resultados por perfil.</text>
+</g>
+  <g>
+  <title>Flujo general de usuario, Angular, Spring Boot y PostgreSQL</title>
+<text x="48" y="312" class="h2" fill="#14283b" text-anchor="start">Recorrido de una solicitud</text>
+  <path d="M196 404H244" class="wire"  marker-end="url(#arrow)"/>
+  <path d="M492 404H566" class="wire"  marker-end="url(#arrow)"/>
+  <path d="M566 457H501" class="wire"  marker-end="url(#arrow)"/>
+  <text x="531" y="392" class="label" fill="#41586d" text-anchor="middle">HTTPS</text>
+  <text x="531" y="480" class="label" fill="#41586d" text-anchor="middle">Cookie</text>
+  <path d="M1034 403H1130" class="wire"  marker-end="url(#arrow)"/>
+  <text x="1083" y="390" class="label" fill="#41586d" text-anchor="middle">Datos</text>
+  <rect x="48" y="332" width="148" height="158" rx="16" fill="#fffdf9" stroke="#cbd7db"/>
+  <rect x="68" y="352" width="48" height="48" rx="12" fill="#e1f4ed" stroke="none"/>
+  <g transform="translate(79 363) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="7" r="3"/>
+  <path d="M4 22v-3a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v3"/>
+  </g>
+  <text x="68" y="434" class="h3" fill="#14283b" text-anchor="start">Usuario</text>
+  <text x="68" y="461" class="small" fill="#41586d" text-anchor="start">Personal SIGER</text>
+  <rect x="249" y="332" width="243" height="158" rx="16" fill="#fffdf9" stroke="#cbd7db"/>
+  <rect x="269" y="352" width="48" height="48" rx="12" fill="#e1f4ed" stroke="none"/>
+  <g transform="translate(280 363) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2" y="4" width="20" height="16" rx="2"/>
+  <path d="M2 9h20m-16-2h1m2 0h1m0 7 2 2 3-3"/>
+  </g>
+  <text x="269" y="434" class="h3" fill="#14283b" text-anchor="start">Angular</text>
+  <text x="269" y="461" class="small" fill="#41586d" text-anchor="start">Cookie de sesión y CSRF</text>
+  <rect x="571" y="332" width="463" height="158" rx="16" fill="#122b41" stroke="none"/>
+  <rect x="591" y="351" width="48" height="48" rx="12" fill="#d9eeeb" stroke="none"/>
+  <g transform="translate(602 362) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6z"/>
+  <path d="m8 12 3 3 5-6"/>
+  </g>
+  <text x="655" y="375" class="h2" fill="#ffffff" text-anchor="start">Java / Spring Boot</text>
+  <text x="655" y="400" class="body" fill="#d9eeeb" text-anchor="start">Monolito modular</text>
+  <rect x="591" y="422" width="122" height="41" rx="10" fill="#1e4658" stroke="none"/>
+  <rect x="724" y="422" width="135" height="41" rx="10" fill="#1e4658" stroke="none"/>
+  <rect x="870" y="422" width="144" height="41" rx="10" fill="#1e4658" stroke="none"/>
+  <text x="652" y="448" class="smallBold" fill="#ffffff" text-anchor="middle">Seguridad</text>
+  <text x="791" y="448" class="smallBold" fill="#ffffff" text-anchor="middle">Funcionalidades</text>
+  <text x="942" y="448" class="smallBold" fill="#ffffff" text-anchor="middle">JPA / Hibernate</text>
+  <path d="M714 443H721" class="wire"  marker-end="url(#arrow)"/>
+  <path d="M860 443H867" class="wire"  marker-end="url(#arrow)"/>
+  <rect x="1135" y="332" width="257" height="158" rx="16" fill="#fffdf9" stroke="#cbd7db"/>
+  <rect x="1155" y="352" width="48" height="48" rx="12" fill="#e1f4ed" stroke="none"/>
+  <g transform="translate(1166 363) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+  <path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>
+  </g>
+  <text x="1155" y="434" class="h3" fill="#14283b" text-anchor="start">PostgreSQL</text>
+  <text x="1155" y="461" class="small" fill="#41586d" text-anchor="start">Base de datos de SIGER</text>
+</g>
+  <g>
+  <title>Intercambio OAuth 2.0 y OpenID Connect, controles y módulos</title>
+<text x="48" y="556" class="h2" fill="#14283b" text-anchor="start">Identidad y permisos</text>
+  <path d="M652 490V575" class="tree" marker-end="url(#arrow)"/>
+  <text x="667" y="539" class="small" fill="#41586d">Ampliación de Seguridad</text>
+  <rect x="48" y="578" width="1002" height="197" rx="16" fill="#fffdf9" stroke="#cbd7db"/>
+  <path d="M492 661H325" class="wire" marker-end="url(#arrow)"/>
+  <path d="M325 681H491" class="wire" marker-end="url(#arrow)"/>
+  <text x="407" y="652" class="label" fill="#41586d" text-anchor="middle">Canje de código</text>
+  <text x="407" y="709" class="label" fill="#41586d" text-anchor="middle">Tokens en servidor</text>
+  <path d="M741 650H777" class="wire"  marker-end="url(#arrow)"/>
+  <path d="M741 694H763V727H777" class="wire"  marker-end="url(#arrow)"/>
+  <rect x="66" y="603" width="254" height="142" rx="13" fill="#fae8da" stroke="none"/>
+  <rect x="83" y="619" width="40" height="40" rx="12" fill="#fffdf9" stroke="none"/>
+  <g transform="translate(90 626) scale(1.0833333333333333)" fill="none" stroke="#9b3c21" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="8" cy="9" r="5"/>
+  <path d="m11.5 12.5 8.5 8.5m-4-4 2-2m1 5 2-2"/>
+  </g>
+  <text x="137" y="640" class="h3" fill="#9b3c21" text-anchor="start">Emisor de SIGER</text>
+  <text x="83" y="680" class="smallBold" fill="#9b3c21" text-anchor="start">OAuth 2.0 / OpenID Connect</text>
+  <text x="83" y="708" class="small" fill="#9b3c21" text-anchor="start">Cuentas propias de SIGER</text>
+  <text x="83" y="729" class="small" fill="#9b3c21" text-anchor="start">Despliegue pendiente</text>
+  <rect x="496" y="603" width="246" height="142" rx="13" fill="#e1f4ed" stroke="none"/>
+  <rect x="514" y="619" width="40" height="40" rx="12" fill="#fffdf9" stroke="none"/>
+  <g transform="translate(521 626) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6z"/>
+  <path d="m8 12 3 3 5-6"/>
+  </g>
+  <text x="568" y="640" class="h3" fill="#086659" text-anchor="start">Spring Security</text>
+  <text x="514" y="680" class="smallBold" fill="#086659" text-anchor="start">Sesión y protección CSRF</text>
+  <text x="514" y="709" class="small" fill="#086659" text-anchor="start">Verifica perfil y operación</text>
+  <rect x="781" y="609" width="251" height="63" rx="10" fill="#edf3f5" stroke="none"/>
+  <g transform="translate(796 624) scale(1.0416666666666667)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="7" r="3"/>
+  <path d="M4 22v-3a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v3"/>
+  </g>
+  <text x="832" y="636" class="smallBold" fill="#14283b" text-anchor="start">Usuarios</text>
+  <text x="832" y="656" class="small" fill="#41586d" text-anchor="start">Cuentas, perfiles y matriz</text>
+  <rect x="781" y="689" width="251" height="63" rx="10" fill="#edf3f5" stroke="none"/>
+  <g transform="translate(796 704) scale(1.0416666666666667)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h8"/>
+  </g>
+  <text x="832" y="716" class="smallBold" fill="#14283b" text-anchor="start">Auditoría</text>
+  <text x="832" y="736" class="small" fill="#41586d" text-anchor="start">Registra eventos</text>
+  <rect x="1135" y="630" width="257" height="104" rx="15" fill="#fffdf9" stroke="#cbd7db"/>
+  <rect x="1149" y="647" width="48" height="48" rx="12" fill="#e1f4ed" stroke="none"/>
+  <g transform="translate(1160 658) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
+  <path d="M2 10h20"/>
+  </g>
+  <text x="1209" y="664" class="h3" fill="#14283b" text-anchor="start">backend/</text>
+  <text x="1209" y="690" class="small" fill="#41586d" text-anchor="start">Dentro del repositorio</text>
+  <text x="1209" y="711" class="small" fill="#41586d" text-anchor="start">siger-app/</text>
+</g>
+  <g>
+  <title>Ejemplo de autorización al corregir un acta emitida</title>
+<rect x="48" y="795" width="1344" height="139" rx="16" fill="#fffdf9" stroke="#cbd7db"/>
+  <rect x="68" y="814" width="48" height="48" rx="12" fill="#e1f4ed" stroke="none"/>
+  <g transform="translate(79 825) scale(1.0833333333333333)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h8"/>
+  </g>
+  <text x="130" y="839" class="h3" fill="#14283b" text-anchor="start">Corregir un acta emitida</text>
+  <text x="130" y="873" class="small" fill="#41586d" text-anchor="start">Spring Security verifica el perfil</text>
+  <path d="M407 856H427V805H1145V812" class="wire" marker-end="url(#arrow)"/>
+  <path d="M680 805V812" class="wire" marker-end="url(#arrow)"/>
+  <rect x="458" y="815" width="445" height="82" rx="11" fill="#e1f4ed" stroke="none"/>
+  <g transform="translate(473 836) scale(1)" fill="none" stroke="#086659" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m4 12 5 5L20 6"/>
+  </g>
+  <text x="511" y="844" class="smallBold" fill="#086659" text-anchor="start">Permitido</text>
+  <text x="511" y="874" class="body" fill="#14283b" text-anchor="start">Administrador o coordinador SALA API</text>
+  <rect x="921" y="815" width="449" height="82" rx="11" fill="#fae8da" stroke="none"/>
+  <g transform="translate(936 836) scale(1)" fill="none" stroke="#9b3c21" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m6 6 12 12M18 6 6 18"/>
+  </g>
+  <text x="974" y="844" class="smallBold" fill="#9b3c21" text-anchor="start">Denegado</text>
+  <text x="974" y="874" class="body" fill="#14283b" text-anchor="start">Otros perfiles</text>
+  <text x="458" y="920" class="small" fill="#41586d" text-anchor="start">La decisión se aplica en el servidor según las reglas de SIGER v1.</text>
+</g>
+  <text x="48" y="969" class="smallBold" fill="#9b3c21" text-anchor="start">Pendiente de aprobación</text>
+  <text x="252" y="969" class="small" fill="#41586d" text-anchor="start">Despliegue de identidad, esquema y migración de datos, y convivencia con Django.</text>
+  <text x="48" y="995" class="small" fill="#41586d" text-anchor="start">SIGER · Documento de referencia: arquitectura-backend.md</text>
+</svg>
